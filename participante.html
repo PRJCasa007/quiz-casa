@@ -66,8 +66,14 @@
   .texto.aparece { opacity: 1; }
   body[data-tela="preto"] .texto { opacity: 0 !important; }
   body[data-tela="espera"] .texto { color: #8a6f2a; font-size: calc(var(--u) * 6); }
-
-  /* ---------- Tela de calibração ---------- */
+  
+ /* ---------- Cartas ---------- */
+  body[data-tela="carta"] .texto { font-size: calc(var(--u) * 7); }
+  body[data-tela="carta"][data-cor="dourada"] .texto { color: #d4af37; }
+  body[data-tela="carta"][data-cor="vermelha"] .texto { color: #e0344f; }
+  body[data-tela="carta"][data-cor="preta"] .texto { color: #f4ede4; text-shadow: 0 0 calc(var(--u) * 2) #d4af37; }
+  
+ /* ---------- Tela de calibração ---------- */
   .calib { position: absolute; inset: 0; display: none; }
   body[data-tela="calibracao"] .calib { display: block; }
   body[data-tela="calibracao"] .texto { display: none; }
@@ -175,6 +181,7 @@ try {
 // ---------- Desenho da tela ----------
 function render(v) {
   document.body.dataset.tela = v.tipo || "";
+  document.body.dataset.cor = v.cor || "";
   document.querySelectorAll(".texto").forEach((el) => {
     el.classList.remove("aparece");
     el.textContent = v.texto || "";
