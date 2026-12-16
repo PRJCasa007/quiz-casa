@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controlador</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px;
+    background: #0b0508; color: #f4ede4;
+    font-family: system-ui, sans-serif;
+  }
+  h1 { color: #d4af37; font-weight: 600; font-size: 22px; margin: 0 0 12px; }
+  .card {
+    background: #1a0a10; border: 1px solid #5a1a2b;
+    border-radius: 12px; padding: 16px; margin-bottom: 16px;
+  }
+  .codigo {
+    font-size: 44px; letter-spacing: 8px; color: #d4af37;
+    text-align: center; margin: 8px 0; font-weight: 700;
+  }
+  #qr { display: flex; justify-content: center; margin: 12px 0; }
+  #qr > div { background: #fff; padding: 8px; border-radius: 8px; }
+  .link { font-size: 12px; word-break: break-all; opacity: .7; margin-bottom: 8px; }
+  #presenca { text-align: center; padding: 8px; opacity: .8; }
+  #presenca.ok { color: #6fdc8c; opacity: 1; }
+  button {
+    width: 100%; padding: 14px; margin-top: 8px;
+    background: #6b1d2e; color: #f4ede4;
+    border: 1px solid #d4af37; border-radius: 10px;
+    font-size: 16px;
+  }
+  button.sec { background: transparent; border-color: #5a1a2b; }
+  input {
+    width: 100%; padding: 12px; font-size: 16px;
+    background: #0b0508; color: #f4ede4;
+    border: 1px solid #5a1a2b; border-radius: 10px;
+  }
+  #status { font-size: 13px; opacity: .7; margin-bottom: 12px; }
+  h2 { font-size: 15px; color: #d4af37; margin: 0 0 4px; }
+</style>
+</head>
+<body>
+
+<h1>Controlador</h1>
+<div id="status">Conectando...</div>
+
+<div class="card" id="sessao" hidden>
+  <h2>Código da sessão</h2>
+  <div class="codigo" id="codigo">------</div>
+  <div id="presenca">Participante: aguardando...</div>
+  <div id="qr"></div>
+  <div class="link" id="link"></div>
+  <button class="sec" id="copiar">Copiar link</button>
+  <button class="sec" id="novaSessao">Gerar nova sessão</button>
+</div>
+
+<div class="card" id="comandos" hidden>
+  <h2>Testes de envio</h2>
+  <button data-tipo="texto" data-texto="Olá">Enviar "Olá"</button>
+  <button data-tipo="texto" data-texto="Está me ouvindo?">Enviar "Está me ouvindo?"</button>
+  <button data-tipo="preto" data-texto="">Tela preta</button>
+  <button data-tipo="espera" data-texto="Aguarde...">Tela de espera</button>
+  <div style="margin-top:12px">
+    <input id="livre" placeholder="Escreva uma mensagem..." maxlength="120">
+    <button id="enviarLivre">Enviar mensagem</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script type="module">
+import { db, entrar } from "./firebase-config.js";
+import { ref, set, get, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const $ = (id) => document.getElementById(id);
+const ALFABETO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // sem letras confusas (0/O, 1/I)
+let codigo = null;
+let uid = null;
+let pararPresenca = null;
+
+function gerarCodigo() {
+  const nums = new Uint32Array(6);
+  crypto.getRandomValues(nums);
+  let c = "";
+  for (const n of nums) c += ALFABETO[n % ALFABETO.length];
+  return c;
+}
+
+async function criarSessao() {
+  for (let i = 0; i < 5; i++) {
+    const c = gerarCodigo();
+    try {
+      await set(ref(db, "sessions/" + c), {
+        owner: uid,
+        criadoEm: Date.now(),
+        tela: { tipo: "espera", texto: "Aguarde...", t: Date.now() }
+      });
+      localStorage.setItem("entrenos_sessao", c);
+      return c;
+    } catch (e) {
+      console.warn("Tentativa falhou:", e);
+    }
+  }
+  throw new Error("Não foi possível criar a sessão. Verifique as regras do Firebase.");
+}
+
+function mostrarSessao() {
+  $("codigo").textContent = codigo;
+  const link = new URL("participante.html?s=" + codigo, location.href).href;
+  $("link").textContent = link;
+  $("qr").innerHTML = "";
+  new QRCode($("qr"), { text: link, width: 160, height: 160 });
+  $("sessao").hidden = false;
+  $("comandos").hidden = false;
+
+  if (pararPresenca) pararPresenca();
+  pararPresenca = onValue(ref(db, `sessions/${codigo}/presenca`), (snap) => {
+    const on = snap.val() === true;
+    $("presenca").textContent = on ? "Participante: conectada ✔" : "Participante: aguardando...";
+    $("presenca").className = on ? "ok" : "";
+  });
+}
+
+async function iniciar(forcarNova = false) {
+  try {
+    $("status").textContent = "Conectando...";
+    const user = await entrar();
+    uid = user.uid;
+    codigo = null;
+
+    const salvo = localStorage.getItem("entrenos_sessao");
+    if (salvo && !forcarNova) {
+      try {
+        const snap = await get(ref(db, `sessions/${salvo}/owner`));
+        if (snap.val() === uid) codigo = salvo;
+      } catch (e) { console.warn(e); }
+    }
+    if (!codigo) codigo = await criarSessao();
+
+    mostrarSessao();
+    $("status").textContent = "Pronto. Sessão ativa.";
+  } catch (e) {
+    $("status").textContent = "Erro: " + e.message;
+    console.error(e);
+  }
+}
+
+async function enviar(tela) {
+  try {
+    await set(ref(db, `sessions/${codigo}/tela`), { ...tela, t: Date.now() });
+    $("status").textContent = "Enviado ✔ " + new Date().toLocaleTimeString();
+  } catch (e) {
+    $("status").textContent = "Erro ao enviar: " + e.message;
+  }
+}
+
+document.querySelectorAll("button[data-tipo]").forEach((b) => {
+  b.addEventListener("click", () => enviar({ tipo: b.dataset.tipo, texto: b.dataset.texto }));
+});
+
+$("enviarLivre").addEventListener("click", () => {
+  const txt = $("livre").value.trim();
+  if (txt) enviar({ tipo: "texto", texto: txt });
+});
+
+$("copiar").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText($("link").textContent);
+    $("status").textContent = "Link copiado ✔";
+  } catch (e) {
+    $("status").textContent = "Não consegui copiar. Selecione o link e copie manualmente.";
+  }
+});
+
+$("novaSessao").addEventListener("click", () => {
+  if (confirm("Gerar uma nova sessão? O código atual deixará de ser usado.")) iniciar(true);
+});
+
+iniciar();
+</script>
+</body>
+</html>
