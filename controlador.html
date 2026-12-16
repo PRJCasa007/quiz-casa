@@ -37,6 +37,10 @@
     background: #0b0508; color: #f4ede4;
     border: 1px solid #5a1a2b; border-radius: 10px;
   }
+  input[type=range] { padding: 0; border: none; accent-color: #d4af37; }
+  label { display: block; margin-top: 16px; font-size: 14px; }
+  label b { color: #d4af37; }
+  .dica { font-size: 12px; opacity: .6; margin-top: 2px; }
   #status { font-size: 13px; opacity: .7; margin-bottom: 12px; }
   h2 { font-size: 15px; color: #d4af37; margin: 0 0 4px; }
 </style>
@@ -54,6 +58,25 @@
   <div class="link" id="link"></div>
   <button class="sec" id="copiar">Copiar link</button>
   <button class="sec" id="novaSessao">Gerar nova sessão</button>
+</div>
+
+<div class="card" id="calib" hidden>
+  <h2>Calibração do visor</h2>
+  <button data-tipo="calibracao" data-texto="">Mostrar tela de calibração</button>
+
+  <label for="sEscala">Tamanho da imagem: <b id="vEscala"></b></label>
+  <input type="range" id="sEscala" min="40" max="100" step="1">
+
+  <label for="sSep">Distância entre as imagens: <b id="vSep"></b></label>
+  <input type="range" id="sSep" min="-10" max="10" step="0.5">
+  <div class="dica">Negativo aproxima as imagens, positivo afasta.</div>
+
+  <label for="sY">Posição vertical: <b id="vY"></b></label>
+  <input type="range" id="sY" min="-20" max="20" step="1">
+  <div class="dica">Negativo sobe, positivo desce.</div>
+
+  <button class="sec" id="resetCalib">Restaurar padrão</button>
+  <button class="sec" data-tipo="espera" data-texto="Aguarde...">Sair da calibração</button>
 </div>
 
 <div class="card" id="comandos" hidden>
@@ -79,6 +102,45 @@ let codigo = null;
 let uid = null;
 let pararPresenca = null;
 
+// ---------- Calibração ----------
+const PADRAO = { escala: 80, sep: 0, y: 0 };
+let calib = { ...PADRAO };
+try {
+  calib = { ...PADRAO, ...JSON.parse(localStorage.getItem("entrenos_calib") || "{}") };
+} catch (e) { /* usa o padrão */ }
+
+function mostrarCalib() {
+  $("sEscala").value = calib.escala;
+  $("sSep").value = calib.sep;
+  $("sY").value = calib.y;
+  $("vEscala").textContent = calib.escala + "%";
+  $("vSep").textContent = calib.sep;
+  $("vY").textContent = calib.y;
+}
+
+let timerCalib = null;
+function enviarCalib() {
+  localStorage.setItem("entrenos_calib", JSON.stringify(calib));
+  clearTimeout(timerCalib);
+  timerCalib = setTimeout(() => {
+    if (codigo) set(ref(db, `sessions/${codigo}/calib`), { ...calib }).catch((e) => console.warn(e));
+  }, 120);
+}
+
+[["sEscala", "escala"], ["sSep", "sep"], ["sY", "y"]].forEach(([id, chave]) => {
+  $(id).addEventListener("input", () => {
+    calib[chave] = Number($(id).value);
+    mostrarCalib();
+    enviarCalib();
+  });
+});
+$("resetCalib").addEventListener("click", () => {
+  calib = { ...PADRAO };
+  mostrarCalib();
+  enviarCalib();
+});
+
+// ---------- Sessão ----------
 function gerarCodigo() {
   const nums = new Uint32Array(6);
   crypto.getRandomValues(nums);
@@ -112,7 +174,11 @@ function mostrarSessao() {
   $("qr").innerHTML = "";
   new QRCode($("qr"), { text: link, width: 160, height: 160 });
   $("sessao").hidden = false;
+  $("calib").hidden = false;
   $("comandos").hidden = false;
+
+  mostrarCalib();
+  enviarCalib(); // garante que a sessão tenha os valores de calibração salvos
 
   if (pararPresenca) pararPresenca();
   pararPresenca = onValue(ref(db, `sessions/${codigo}/presenca`), (snap) => {
@@ -174,7 +240,7 @@ $("copiar").addEventListener("click", async () => {
 });
 
 $("novaSessao").addEventListener("click", () => {
-  if (confirm("Gerar uma nova sessão? O código atual deixará de ser usado.")) iniciar(true);
+  if (confirm("Gerar uma nova sessão? O código atual deixará de ser usado, e o iPhone precisará do novo código.")) iniciar(true);
 });
 
 iniciar();
