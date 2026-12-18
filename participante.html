@@ -66,14 +66,22 @@
   .texto.aparece { opacity: 1; }
   body[data-tela="preto"] .texto { opacity: 0 !important; }
   body[data-tela="espera"] .texto { color: #8a6f2a; font-size: calc(var(--u) * 6); }
-  
- /* ---------- Cartas ---------- */
+
+  /* ---------- Modo suspense ---------- */
+  body[data-tela="misterio"] .texto {
+    color: #b3203a; font-style: italic; font-size: calc(var(--u) * 7);
+    letter-spacing: .05em; transition: opacity 2.5s ease;
+    text-shadow: 0 0 calc(var(--u) * 3) rgba(163, 24, 47, .5);
+  }
+  body[data-tela="contagem"] .texto { font-size: calc(var(--u) * 30); color: #d4af37; transition: none; }
+
+  /* ---------- Cartas ---------- */
   body[data-tela="carta"] .texto { font-size: calc(var(--u) * 7); }
   body[data-tela="carta"][data-cor="dourada"] .texto { color: #d4af37; }
   body[data-tela="carta"][data-cor="vermelha"] .texto { color: #e0344f; }
   body[data-tela="carta"][data-cor="preta"] .texto { color: #f4ede4; text-shadow: 0 0 calc(var(--u) * 2) #d4af37; }
-  
- /* ---------- Tela de calibração ---------- */
+
+  /* ---------- Tela de calibração ---------- */
   .calib { position: absolute; inset: 0; display: none; }
   body[data-tela="calibracao"] .calib { display: block; }
   body[data-tela="calibracao"] .texto { display: none; }
@@ -124,7 +132,9 @@
       <li>Bloqueio automático em "Nunca"</li>
       <li>Modo Não Perturbe ligado</li>
       <li>Brilho alto</li>
+      <li>Volume alto e chave lateral de silencioso desligada</li>
     </ul>
+    <button id="btnSom" class="sec">Testar som</button>
     <button id="btnVR">Ativar modo VR</button>
     <button id="btnNormal" class="sec">Tela normal (teste)</button>
     <button id="btnTrocar" class="sec">Trocar código</button>
@@ -166,6 +176,62 @@ function mostrar(nome) {
 }
 function aviso(msg) { $("aviso").textContent = msg; }
 
+// ---------- Relógio do servidor (para sincronizar contagem e sons) ----------
+let offset = 0;
+const agora = () => Date.now() + offset;
+
+// ---------- Áudio (efeitos gerados pelo navegador) ----------
+let ctx = null;
+function iniciarAudio() {
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+  try {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) ctx = new AC();
+    }
+    if (ctx && ctx.state !== "running") ctx.resume();
+  } catch (e) {}
+}
+document.addEventListener("pointerdown", iniciarAudio);
+
+function tom(freq, ini, dur, vol, tipo = "sine", fim = freq) {
+  const t0 = ctx.currentTime + ini;
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = tipo;
+  o.frequency.setValueAtTime(freq, t0);
+  if (fim !== freq) o.frequency.exponentialRampToValueAtTime(fim, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g);
+  g.connect(ctx.destination);
+  o.start(t0);
+  o.stop(t0 + dur + 0.05);
+}
+const SONS = {
+  batimento: () => {
+    tom(110, 0, 0.22, 0.9, "triangle", 55);
+    tom(100, 0.28, 0.28, 0.7, "triangle", 50);
+    tom(110, 1.1, 0.22, 0.9, "triangle", 55);
+    tom(100, 1.38, 0.28, 0.7, "triangle", 50);
+    tom(110, 2.2, 0.22, 0.9, "triangle", 55);
+    tom(100, 2.48, 0.28, 0.7, "triangle", 50);
+  },
+  sino: () => { tom(523, 0, 3, 0.35); tom(1046, 0, 2.2, 0.15); tom(1568, 0, 1.2, 0.08); },
+  revelar: () => { [392, 494, 587, 784].forEach((f, k) => tom(f, k * 0.18, 1.8, 0.25)); },
+  tique: () => tom(880, 0, 0.08, 0.2, "square")
+};
+function tocar(nome) {
+  if (!ctx || ctx.state !== "running") return;
+  try { if (SONS[nome]) SONS[nome](); } catch (e) {}
+}
+async function testarSom() {
+  iniciarAudio();
+  try { await ctx.resume(); } catch (e) {}
+  tocar("sino");
+}
+
 // ---------- Calibração ----------
 function aplicarCalib(c) {
   const r = document.documentElement.style;
@@ -179,10 +245,38 @@ try {
 } catch (e) { /* ignora */ }
 
 // ---------- Desenho da tela ----------
+let timerContagem = null;
+
 function render(v) {
+  clearInterval(timerContagem);
   document.body.dataset.tela = v.tipo || "";
   document.body.dataset.cor = v.cor || "";
-  document.querySelectorAll(".texto").forEach((el) => {
+  const els = document.querySelectorAll(".texto");
+
+  if (v.tipo === "contagem") {
+    let ultimo = null;
+    const passo = () => {
+      const resta = (v.ate || 0) - agora();
+      if (resta <= 0) {
+        clearInterval(timerContagem);
+        els.forEach((el) => { el.textContent = ""; });
+        document.body.dataset.tela = "preto";
+        if (v.somFim && agora() - v.ate < 3000) tocar("sino");
+        return;
+      }
+      const n = Math.ceil(resta / 1000);
+      if (n !== ultimo) {
+        ultimo = n;
+        els.forEach((el) => { el.textContent = String(n); el.classList.add("aparece"); });
+        if (v.tique && n <= 5) tocar("tique");
+      }
+    };
+    passo();
+    timerContagem = setInterval(passo, 150);
+    return;
+  }
+
+  els.forEach((el) => {
     el.classList.remove("aparece");
     el.textContent = v.texto || "";
     void el.offsetWidth; // reinicia a animação
@@ -215,6 +309,7 @@ document.addEventListener("visibilitychange", () => {
 
 // ---------- Modos ----------
 async function entrarVR(comGesto = true) {
+  if (comGesto) iniciarAudio();
   document.body.classList.add("vr");
   localStorage.setItem("entrenos_vr", "1");
   mostrar("palco");
@@ -222,6 +317,7 @@ async function entrarVR(comGesto = true) {
   manterAcesa();
 }
 function entrarNormal() {
+  iniciarAudio();
   document.body.classList.remove("vr");
   localStorage.removeItem("entrenos_vr");
   mostrar("palco");
@@ -270,9 +366,18 @@ async function conectar(c) {
     if (localStorage.getItem("entrenos_vr") === "1") entrarVR(false);
     else mostrar("preparo");
 
+    escutas.push(onValue(ref(db, ".info/serverTimeOffset"), (snap) => {
+      offset = Number(snap.val()) || 0;
+    }));
+
     escutas.push(onValue(ref(db, `sessions/${c}/tela`), (snap) => {
       const v = snap.val();
       if (v) render(v);
+    }));
+
+    escutas.push(onValue(ref(db, `sessions/${c}/som`), (snap) => {
+      const v = snap.val();
+      if (v && v.nome && agora() - v.t < 5000) tocar(v.nome);
     }));
 
     escutas.push(onValue(ref(db, `sessions/${c}/calib`), (snap) => {
@@ -300,10 +405,12 @@ async function conectar(c) {
 
 // ---------- Botões ----------
 $("entrar").addEventListener("click", () => {
+  iniciarAudio();
   const c = $("campoCodigo").value.toUpperCase().trim();
   if (c.length === 6) conectar(c);
   else aviso("O código tem 6 caracteres.");
 });
+$("btnSom").addEventListener("click", testarSom);
 $("btnVR").addEventListener("click", () => entrarVR(true));
 $("btnNormal").addEventListener("click", entrarNormal);
 $("btnTrocar").addEventListener("click", () => {
