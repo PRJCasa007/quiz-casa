@@ -75,6 +75,11 @@
   }
   body[data-tela="contagem"] .texto { font-size: calc(var(--u) * 30); color: #d4af37; transition: none; }
 
+   /* ---------- Segurança e conforto ---------- */
+  body[data-tela="tirar"] { background: #f4ede4; }
+  body[data-tela="tirar"] .texto { color: #3a0d18; font-size: calc(var(--u) * 8); font-style: normal; text-shadow: none; transition: opacity .3s ease; }
+  body[data-tela="bemestar"] .texto { color: #f4ede4; font-size: calc(var(--u) * 8); font-style: normal; }
+
   /* ---------- Cartas ---------- */
   body[data-tela="carta"] .texto { font-size: calc(var(--u) * 7); }
   body[data-tela="carta"][data-cor="dourada"] .texto { color: #d4af37; }
