@@ -35,13 +35,15 @@
   }
   button:disabled { opacity: .35; }
   button.sec { background: transparent; border-color: #5a1a2b; }
-  input[type=text], input:not([type]) {
+  input[type=text], input[type=number], input:not([type]) {
     width: 100%; padding: 12px; font-size: 16px;
     background: #0b0508; color: #f4ede4;
     border: 1px solid #5a1a2b; border-radius: 10px;
   }
   input[type=range] { width: 100%; padding: 0; border: none; accent-color: #d4af37; }
+  input[type=checkbox] { accent-color: #d4af37; width: 18px; height: 18px; vertical-align: middle; margin-right: 8px; }
   label { display: block; margin-top: 16px; font-size: 14px; }
+  label.chk { margin-top: 10px; }
   label b { color: #d4af37; }
   .dica { font-size: 12px; opacity: .6; margin-top: 2px; }
   #status { font-size: 13px; opacity: .7; margin-bottom: 12px; }
@@ -73,6 +75,12 @@
   .sub { margin-top: 10px; padding: 10px; border: 1px solid #5a1a2b; border-radius: 10px; }
   .sub button { margin-top: 6px; text-align: left; }
   #ultCarta { font-size: 12px; opacity: .7; margin-top: 8px; }
+
+  /* ---------- Modo suspense ---------- */
+  #suspense { border-color: #8a6f2a; }
+  #suspense button.peq { font-size: 14px; padding: 10px; text-align: left; }
+  #btnEscurecer { background: #000; border-color: #f4ede4; }
+  #btnContagem { font-weight: 700; }
 
   /* ---------- Barra de segurança (sempre visível) ---------- */
   #barra {
@@ -106,6 +114,7 @@
 
   <button id="btnMostrar" disabled>MOSTRAR À PARTICIPANTE</button>
   <button id="btnRevelar" disabled>REVELAR SURPRESA</button>
+  <label class="chk"><input type="checkbox" id="somRevelar" checked>Tocar som ao revelar</label>
   <button id="btnRegistrar" disabled>REGISTRAR RESPOSTA</button>
 
   <div class="sub" id="areaResp" hidden>
@@ -133,6 +142,36 @@
     <button class="sec" id="fecharCartas">Fechar</button>
   </div>
   <div id="ultCarta"></div>
+</div>
+
+<!-- ============ MODO SUSPENSE ============ -->
+<div class="card" id="suspense" hidden>
+  <h2>Modo Suspense</h2>
+  <div class="dica">Tudo aqui vai direto para a tela dela.</div>
+
+  <button id="btnEscurecer">ESCURECER TELA</button>
+
+  <div class="rot">Mensagem misteriosa</div>
+  <input id="msgMist" placeholder="Escreva a mensagem..." maxlength="120">
+  <button class="sec peq" data-mist="Fique em silêncio e escute...">"Fique em silêncio e escute..."</button>
+  <button class="sec peq" data-mist="Algo está prestes a acontecer...">"Algo está prestes a acontecer..."</button>
+  <button class="sec peq" data-mist="Respire fundo.">"Respire fundo."</button>
+  <button id="btnMist">ENVIAR MENSAGEM MISTERIOSA</button>
+
+  <div class="rot">Efeitos sonoros</div>
+  <div class="linha">
+    <button class="sec" data-som="batimento">Batimento</button>
+    <button class="sec" data-som="sino">Sino</button>
+    <button class="sec" data-som="revelar">Revelação</button>
+  </div>
+
+  <div class="rot">Contagem regressiva</div>
+  <label for="segCont" style="margin-top:6px">Segundos (3 a 300)</label>
+  <input type="number" id="segCont" value="10" min="3" max="300" inputmode="numeric">
+  <label class="chk"><input type="checkbox" id="cTique" checked>Tique nos últimos 5 segundos</label>
+  <label class="chk"><input type="checkbox" id="cSino" checked>Tocar sino ao terminar</label>
+  <button id="btnContagem">INICIAR CONTAGEM</button>
+  <div class="dica">Ao zerar, a tela fica preta. Use REVELAR SURPRESA quando quiser.</div>
 </div>
 
 <!-- ============ SESSÃO, VISOR E TESTES ============ -->
@@ -194,6 +233,11 @@ const ALFABETO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 let codigo = null;
 let uid = null;
 let pararPresenca = null;
+
+// ---------- Relógio do servidor (sincroniza contagem e sons) ----------
+let offset = 0;
+const agora = () => Date.now() + offset;
+onValue(ref(db, ".info/serverTimeOffset"), (snap) => { offset = Number(snap.val()) || 0; });
 
 // ---------- Calibração ----------
 const PADRAO = { escala: 80, sep: 0, y: 0 };
@@ -289,6 +333,10 @@ function desenharPainel() {
   $("btnAvancar").disabled = !(ativo && estado.i < RODADAS.length - 1);
   ["cDourada", "cVermelha", "cPreta"].forEach((id) => { $(id).disabled = !ativo; });
 
+  // Modo suspense: desativado durante a pausa e depois de encerrar
+  const bloqueado = estado.pausado || estado.encerrado;
+  $("suspense").querySelectorAll("button").forEach((b) => { b.disabled = bloqueado; });
+
   $("btnPausar").textContent = estado.pausado ? "RETOMAR" : "PAUSAR";
   $("btnPausar").disabled = !iniciado || estado.encerrado;
   $("btnEncerrar").disabled = estado.encerrado;
@@ -298,11 +346,20 @@ function desenharPainel() {
 // ---------- Envio para a tela dela ----------
 async function enviar(tela, guardar = true) {
   try {
-    await set(ref(db, `sessions/${codigo}/tela`), { ...tela, t: Date.now() });
+    await set(ref(db, `sessions/${codigo}/tela`), { ...tela, t: agora() });
     if (guardar) { estado.ultima = tela; salvarEstado(); }
     $("status").textContent = "Enviado ✔ " + new Date().toLocaleTimeString();
   } catch (e) {
     $("status").textContent = "Erro ao enviar: " + e.message;
+  }
+}
+
+async function enviarSom(nome) {
+  try {
+    await set(ref(db, `sessions/${codigo}/som`), { nome, t: agora() });
+    $("status").textContent = "Som enviado: " + nome;
+  } catch (e) {
+    $("status").textContent = "Erro ao enviar som: " + e.message;
   }
 }
 
@@ -320,9 +377,12 @@ $("btnMostrar").addEventListener("click", () => {
   if (r) enviar({ tipo: "texto", texto: r.publico });
 });
 
-$("btnRevelar").addEventListener("click", () => {
+$("btnRevelar").addEventListener("click", async () => {
   const r = rodadaAtual();
-  if (r && r.revelacao) enviar({ tipo: "texto", texto: r.revelacao });
+  if (r && r.revelacao) {
+    await enviar({ tipo: "texto", texto: r.revelacao });
+    if ($("somRevelar").checked) enviarSom("revelar");
+  }
 });
 
 async function mudarRodada(delta) {
@@ -405,6 +465,35 @@ $("cVermelha").addEventListener("click", () => abrirCartas("vermelha"));
 $("cPreta").addEventListener("click", () => abrirCartas("preta"));
 $("fecharCartas").addEventListener("click", () => { $("areaCartas").hidden = true; });
 
+// ---------- Modo suspense ----------
+$("btnEscurecer").addEventListener("click", () => enviar({ tipo: "preto", texto: "" }, false));
+
+document.querySelectorAll("button[data-mist]").forEach((b) => {
+  b.addEventListener("click", () => { $("msgMist").value = b.dataset.mist; });
+});
+$("btnMist").addEventListener("click", () => {
+  const txt = $("msgMist").value.trim();
+  if (txt) enviar({ tipo: "misterio", texto: txt }, false);
+  else $("status").textContent = "Escreva ou escolha uma mensagem primeiro.";
+});
+
+document.querySelectorAll("button[data-som]").forEach((b) => {
+  b.addEventListener("click", () => enviarSom(b.dataset.som));
+});
+
+$("btnContagem").addEventListener("click", () => {
+  let s = Math.round(Number($("segCont").value) || 10);
+  s = Math.max(3, Math.min(300, s));
+  $("segCont").value = s;
+  enviar({
+    tipo: "contagem",
+    texto: "",
+    ate: agora() + s * 1000,
+    tique: $("cTique").checked,
+    somFim: $("cSino").checked
+  }, false);
+});
+
 // ---------- Pausar e encerrar ----------
 $("btnPausar").addEventListener("click", async () => {
   if (estado.pausado) {
@@ -468,6 +557,7 @@ function mostrarSessao() {
   $("qr").innerHTML = "";
   new QRCode($("qr"), { text: link, width: 160, height: 160 });
   $("jogo").hidden = false;
+  $("suspense").hidden = false;
   $("sessaoCard").hidden = false;
   $("barra").hidden = false;
 
