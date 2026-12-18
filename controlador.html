@@ -6,12 +6,14 @@
 <title>Controlador</title>
 <style>
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body {
-    margin: 0; padding: 16px;
+    margin: 0; padding: 16px 16px 100px;
     background: #0b0508; color: #f4ede4;
     font-family: system-ui, sans-serif;
   }
   h1 { color: #d4af37; font-weight: 600; font-size: 22px; margin: 0 0 12px; }
+  h2 { font-size: 15px; color: #d4af37; margin: 0 0 4px; }
   .card {
     background: #1a0a10; border: 1px solid #5a1a2b;
     border-radius: 12px; padding: 16px; margin-bottom: 16px;
@@ -31,18 +33,56 @@
     border: 1px solid #d4af37; border-radius: 10px;
     font-size: 16px;
   }
+  button:disabled { opacity: .35; }
   button.sec { background: transparent; border-color: #5a1a2b; }
-  input {
+  input[type=text], input:not([type]) {
     width: 100%; padding: 12px; font-size: 16px;
     background: #0b0508; color: #f4ede4;
     border: 1px solid #5a1a2b; border-radius: 10px;
   }
-  input[type=range] { padding: 0; border: none; accent-color: #d4af37; }
+  input[type=range] { width: 100%; padding: 0; border: none; accent-color: #d4af37; }
   label { display: block; margin-top: 16px; font-size: 14px; }
   label b { color: #d4af37; }
   .dica { font-size: 12px; opacity: .6; margin-top: 2px; }
   #status { font-size: 13px; opacity: .7; margin-bottom: 12px; }
-  h2 { font-size: 15px; color: #d4af37; margin: 0 0 4px; }
+  details > summary { cursor: pointer; color: #d4af37; font-size: 15px; padding: 4px 0; }
+
+  /* ---------- Painel do jogo ---------- */
+  .topo { display: flex; justify-content: space-between; font-size: 13px; opacity: .85; }
+  #pts { color: #d4af37; font-weight: 700; }
+  #rodNome { font-size: 22px; color: #f4ede4; margin: 8px 0 2px; }
+  #contador { font-size: 12px; opacity: .6; margin-bottom: 10px; }
+  .caixaPub {
+    background: #000; border: 1px solid #8a6f2a; border-radius: 10px;
+    padding: 12px; margin: 8px 0; font-family: Georgia, serif;
+    color: #d4af37; font-size: 18px; min-height: 50px;
+  }
+  .rot { font-size: 11px; opacity: .6; text-transform: uppercase; letter-spacing: 1px; margin-top: 10px; }
+  .segredo {
+    background: #260d14; border: 1px dashed #8a6f2a; border-radius: 10px;
+    padding: 12px; margin: 8px 0; font-size: 14px; line-height: 1.5;
+  }
+  .segredo b { color: #d4af37; }
+  .linha { display: flex; gap: 8px; }
+  .linha button { margin-top: 8px; }
+  .cartas { display: flex; gap: 8px; }
+  .cartas button { font-weight: 700; }
+  #cDourada { background: #8a6f2a; color: #000; border-color: #d4af37; }
+  #cVermelha { background: #a3182f; border-color: #e0344f; }
+  #cPreta { background: #000; border-color: #f4ede4; }
+  .sub { margin-top: 10px; padding: 10px; border: 1px solid #5a1a2b; border-radius: 10px; }
+  .sub button { margin-top: 6px; text-align: left; }
+  #ultCarta { font-size: 12px; opacity: .7; margin-top: 8px; }
+
+  /* ---------- Barra de segurança (sempre visível) ---------- */
+  #barra {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
+    display: flex; gap: 8px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    background: #0b0508; border-top: 1px solid #5a1a2b;
+  }
+  #barra button { margin: 0; font-weight: 700; }
+  #btnPausar { background: #8a6f2a; color: #000; }
+  #btnEncerrar { background: #a3182f; border-color: #e0344f; }
 </style>
 </head>
 <body>
@@ -50,54 +90,107 @@
 <h1>Controlador</h1>
 <div id="status">Conectando...</div>
 
-<div class="card" id="sessao" hidden>
-  <h2>Código da sessão</h2>
-  <div class="codigo" id="codigo">------</div>
-  <div id="presenca">Participante: aguardando...</div>
-  <div id="qr"></div>
-  <div class="link" id="link"></div>
-  <button class="sec" id="copiar">Copiar link</button>
-  <button class="sec" id="novaSessao">Gerar nova sessão</button>
-</div>
+<!-- ============ PAINEL DO JOGO ============ -->
+<div class="card" id="jogo" hidden>
+  <div class="topo"><span id="faseNome">Fase</span><span id="pts">0 pts</span></div>
+  <div id="rodNome">Aguardando início</div>
+  <div id="contador"></div>
 
-<div class="card" id="calib" hidden>
-  <h2>Calibração do visor</h2>
-  <button data-tipo="calibracao" data-texto="">Mostrar tela de calibração</button>
+  <div class="rot">Ela verá</div>
+  <div class="caixaPub" id="pubTxt">—</div>
 
-  <label for="sEscala">Tamanho da imagem: <b id="vEscala"></b></label>
-  <input type="range" id="sEscala" min="40" max="100" step="1">
+  <div class="rot">Só para você</div>
+  <div class="segredo" id="segredo">Toque em INICIAR para começar.</div>
 
-  <label for="sSep">Distância entre as imagens: <b id="vSep"></b></label>
-  <input type="range" id="sSep" min="-10" max="10" step="0.5">
-  <div class="dica">Negativo aproxima as imagens, positivo afasta.</div>
+  <button id="btnIniciar">INICIAR</button>
 
-  <label for="sY">Posição vertical: <b id="vY"></b></label>
-  <input type="range" id="sY" min="-20" max="20" step="1">
-  <div class="dica">Negativo sobe, positivo desce.</div>
+  <button id="btnMostrar" disabled>MOSTRAR À PARTICIPANTE</button>
+  <button id="btnRevelar" disabled>REVELAR SURPRESA</button>
+  <button id="btnRegistrar" disabled>REGISTRAR RESPOSTA</button>
 
-  <button class="sec" id="resetCalib">Restaurar padrão</button>
-  <button class="sec" data-tipo="espera" data-texto="Aguarde...">Sair da calibração</button>
-</div>
-
-<div class="card" id="comandos" hidden>
-  <h2>Testes de envio</h2>
-  <button data-tipo="texto" data-texto="Olá">Enviar "Olá"</button>
-  <button data-tipo="texto" data-texto="Está me ouvindo?">Enviar "Está me ouvindo?"</button>
-  <button data-tipo="preto" data-texto="">Tela preta</button>
-  <button data-tipo="espera" data-texto="Aguarde...">Tela de espera</button>
-  <div style="margin-top:12px">
-    <input id="livre" placeholder="Escreva uma mensagem..." maxlength="120">
-    <button id="enviarLivre">Enviar mensagem</button>
+  <div class="sub" id="areaResp" hidden>
+    <div class="rot" style="margin-top:0">Como foi?</div>
+    <div id="opcoesResp"></div>
+    <input id="nota" placeholder="Observação (opcional)" maxlength="120" style="margin-top:8px">
+    <button class="sec" id="btnDesfazer">Desfazer último registro</button>
+    <button class="sec" id="fecharResp">Fechar</button>
   </div>
+
+  <div class="linha">
+    <button id="btnVoltar" class="sec" disabled>◀ VOLTAR</button>
+    <button id="btnAvancar" disabled>AVANÇAR ▶</button>
+  </div>
+
+  <div class="rot">Cartas</div>
+  <div class="cartas">
+    <button id="cDourada" disabled>DOURADA</button>
+    <button id="cVermelha" disabled>VERMELHA</button>
+    <button id="cPreta" disabled>PRETA</button>
+  </div>
+  <div class="sub" id="areaCartas" hidden>
+    <div class="rot" style="margin-top:0" id="tituloCartas">Cartas</div>
+    <div id="listaCartas"></div>
+    <button class="sec" id="fecharCartas">Fechar</button>
+  </div>
+  <div id="ultCarta"></div>
+</div>
+
+<!-- ============ SESSÃO, VISOR E TESTES ============ -->
+<div class="card" id="sessaoCard" hidden>
+  <details open>
+    <summary>Sessão e visor</summary>
+
+    <h2 style="margin-top:12px">Código da sessão</h2>
+    <div class="codigo" id="codigo">------</div>
+    <div id="presenca">Participante: aguardando...</div>
+    <div id="qr"></div>
+    <div class="link" id="link"></div>
+    <button class="sec" id="copiar">Copiar link</button>
+    <button class="sec" id="novaSessao">Gerar nova sessão</button>
+
+    <h2 style="margin-top:20px">Calibração do visor</h2>
+    <button data-tipo="calibracao" data-texto="">Mostrar tela de calibração</button>
+
+    <label for="sEscala">Tamanho da imagem: <b id="vEscala"></b></label>
+    <input type="range" id="sEscala" min="40" max="100" step="1">
+
+    <label for="sSep">Distância entre as imagens: <b id="vSep"></b></label>
+    <input type="range" id="sSep" min="-10" max="10" step="0.5">
+    <div class="dica">Negativo aproxima as imagens, positivo afasta.</div>
+
+    <label for="sY">Posição vertical: <b id="vY"></b></label>
+    <input type="range" id="sY" min="-20" max="20" step="1">
+    <div class="dica">Negativo sobe, positivo desce.</div>
+
+    <button class="sec" id="resetCalib">Restaurar padrão</button>
+    <button class="sec" data-tipo="espera" data-texto="">Sair da calibração (tela escura)</button>
+
+    <h2 style="margin-top:20px">Testes de envio</h2>
+    <button class="sec" data-tipo="texto" data-texto="Olá">Enviar "Olá"</button>
+    <button class="sec" data-tipo="preto" data-texto="">Tela preta</button>
+    <div style="margin-top:12px">
+      <input id="livre" placeholder="Escreva uma mensagem..." maxlength="120">
+      <button class="sec" id="enviarLivre">Enviar mensagem</button>
+    </div>
+
+    <h2 style="margin-top:20px">Ensaio</h2>
+    <button class="sec" id="zerar">Zerar jogo (voltar ao início)</button>
+  </details>
+</div>
+
+<div id="barra" hidden>
+  <button id="btnPausar">PAUSAR</button>
+  <button id="btnEncerrar">ENCERRAR</button>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script type="module">
 import { db, entrar } from "./firebase-config.js";
 import { ref, set, get, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { FASES, RODADAS, CARTAS } from "./conteudo.js";
 
 const $ = (id) => document.getElementById(id);
-const ALFABETO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // sem letras confusas (0/O, 1/I)
+const ALFABETO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 let codigo = null;
 let uid = null;
 let pararPresenca = null;
@@ -105,9 +198,7 @@ let pararPresenca = null;
 // ---------- Calibração ----------
 const PADRAO = { escala: 80, sep: 0, y: 0 };
 let calib = { ...PADRAO };
-try {
-  calib = { ...PADRAO, ...JSON.parse(localStorage.getItem("entrenos_calib") || "{}") };
-} catch (e) { /* usa o padrão */ }
+try { calib = { ...PADRAO, ...JSON.parse(localStorage.getItem("entrenos_calib") || "{}") }; } catch (e) {}
 
 function mostrarCalib() {
   $("sEscala").value = calib.escala;
@@ -117,7 +208,6 @@ function mostrarCalib() {
   $("vSep").textContent = calib.sep;
   $("vY").textContent = calib.y;
 }
-
 let timerCalib = null;
 function enviarCalib() {
   localStorage.setItem("entrenos_calib", JSON.stringify(calib));
@@ -126,7 +216,6 @@ function enviarCalib() {
     if (codigo) set(ref(db, `sessions/${codigo}/calib`), { ...calib }).catch((e) => console.warn(e));
   }, 120);
 }
-
 [["sEscala", "escala"], ["sSep", "sep"], ["sY", "y"]].forEach(([id, chave]) => {
   $(id).addEventListener("input", () => {
     calib[chave] = Number($(id).value);
@@ -138,6 +227,213 @@ $("resetCalib").addEventListener("click", () => {
   calib = { ...PADRAO };
   mostrarCalib();
   enviarCalib();
+});
+
+// ---------- Estado do jogo ----------
+function novoEstado() {
+  return { i: -1, pontos: 0, pausado: false, encerrado: false, log: [], ultima: null, ultCarta: "" };
+}
+let estado = novoEstado();
+const chaveEstado = () => "entrenos_estado_" + codigo;
+function salvarEstado() {
+  try { localStorage.setItem(chaveEstado(), JSON.stringify(estado)); } catch (e) {}
+}
+function carregarEstado() {
+  try {
+    const s = JSON.parse(localStorage.getItem(chaveEstado()) || "null");
+    estado = s ? { ...novoEstado(), ...s } : novoEstado();
+  } catch (e) { estado = novoEstado(); }
+}
+
+const rodadaAtual = () => (estado.i >= 0 ? RODADAS[estado.i] : null);
+
+function desenharPainel() {
+  const r = rodadaAtual();
+  const iniciado = estado.i >= 0;
+  const ativo = iniciado && !estado.pausado && !estado.encerrado;
+
+  $("pts").textContent = estado.pontos + " pts";
+  $("btnIniciar").hidden = iniciado;
+
+  if (!r) {
+    $("faseNome").textContent = "Fase —";
+    $("rodNome").textContent = estado.encerrado ? "Jogo encerrado" : "Aguardando início";
+    $("contador").textContent = "";
+    $("pubTxt").textContent = "—";
+    $("segredo").textContent = "Toque em INICIAR para começar.";
+  } else {
+    const f = FASES.find((x) => x.n === r.fase);
+    $("faseNome").textContent = `Fase ${r.fase}${f ? " · " + f.nome : ""}`;
+    $("rodNome").textContent = r.nome;
+    $("contador").textContent = `Rodada ${estado.i + 1} de ${RODADAS.length}` +
+      (estado.pausado ? " · EM PAUSA" : "") + (estado.encerrado ? " · ENCERRADO" : "");
+    $("pubTxt").textContent = r.publico || "(sem texto)";
+    const s = r.secreto || {};
+    $("segredo").innerHTML = "";
+    [["Instrução", s.instrucao], ["Material", s.material], ["Preparo", s.preparo],
+     ["Tempo", s.tempo], ["Observações", s.obs]].forEach(([t, v]) => {
+      if (!v) return;
+      const p = document.createElement("div");
+      const b = document.createElement("b");
+      b.textContent = t + ": ";
+      p.appendChild(b);
+      p.appendChild(document.createTextNode(v));
+      $("segredo").appendChild(p);
+    });
+  }
+
+  $("btnMostrar").disabled = !(ativo && r && r.publico);
+  $("btnRevelar").disabled = !(ativo && r && r.revelacao);
+  $("btnRegistrar").disabled = !ativo;
+  $("btnVoltar").disabled = !(ativo && estado.i > 0);
+  $("btnAvancar").disabled = !(ativo && estado.i < RODADAS.length - 1);
+  ["cDourada", "cVermelha", "cPreta"].forEach((id) => { $(id).disabled = !ativo; });
+
+  $("btnPausar").textContent = estado.pausado ? "RETOMAR" : "PAUSAR";
+  $("btnPausar").disabled = !iniciado || estado.encerrado;
+  $("btnEncerrar").disabled = estado.encerrado;
+  $("ultCarta").textContent = estado.ultCarta ? "Última carta: " + estado.ultCarta : "";
+}
+
+// ---------- Envio para a tela dela ----------
+async function enviar(tela, guardar = true) {
+  try {
+    await set(ref(db, `sessions/${codigo}/tela`), { ...tela, t: Date.now() });
+    if (guardar) { estado.ultima = tela; salvarEstado(); }
+    $("status").textContent = "Enviado ✔ " + new Date().toLocaleTimeString();
+  } catch (e) {
+    $("status").textContent = "Erro ao enviar: " + e.message;
+  }
+}
+
+// ---------- Botões do jogo ----------
+$("btnIniciar").addEventListener("click", async () => {
+  estado = novoEstado();
+  estado.i = 0;
+  salvarEstado();
+  await enviar({ tipo: "espera", texto: "" });
+  desenharPainel();
+});
+
+$("btnMostrar").addEventListener("click", () => {
+  const r = rodadaAtual();
+  if (r) enviar({ tipo: "texto", texto: r.publico });
+});
+
+$("btnRevelar").addEventListener("click", () => {
+  const r = rodadaAtual();
+  if (r && r.revelacao) enviar({ tipo: "texto", texto: r.revelacao });
+});
+
+async function mudarRodada(delta) {
+  const novo = estado.i + delta;
+  if (novo < 0 || novo >= RODADAS.length) return;
+  estado.i = novo;
+  salvarEstado();
+  $("areaResp").hidden = true;
+  $("areaCartas").hidden = true;
+  await enviar({ tipo: "espera", texto: "" });
+  desenharPainel();
+}
+$("btnAvancar").addEventListener("click", () => mudarRodada(1));
+$("btnVoltar").addEventListener("click", () => mudarRodada(-1));
+
+// ---------- Registrar resposta ----------
+const RESULTADOS = [
+  { rot: "Respondeu", p: 10 },
+  { rot: "Completou o desafio", p: 20 },
+  { rot: "Acertou", p: 15 },
+  { rot: "Descobriu a surpresa", p: 20 },
+  { rot: "Pulou (sem pontos, sem punição)", p: 0 },
+  { rot: "Adiar (sem pontos, sem punição)", p: 0 }
+];
+RESULTADOS.forEach((o) => {
+  const b = document.createElement("button");
+  b.className = "sec";
+  b.textContent = o.p ? `${o.rot} · +${o.p}` : o.rot;
+  b.addEventListener("click", () => {
+    estado.pontos += o.p;
+    estado.log.push({ i: estado.i, rot: o.rot, p: o.p, nota: $("nota").value.trim(), t: Date.now() });
+    $("nota").value = "";
+    salvarEstado();
+    $("areaResp").hidden = true;
+    desenharPainel();
+    $("status").textContent = "Registrado: " + o.rot;
+  });
+  $("opcoesResp").appendChild(b);
+});
+$("btnRegistrar").addEventListener("click", () => { $("areaResp").hidden = false; $("areaCartas").hidden = true; });
+$("fecharResp").addEventListener("click", () => { $("areaResp").hidden = true; });
+$("btnDesfazer").addEventListener("click", () => {
+  const ult = estado.log.pop();
+  if (ult) {
+    estado.pontos -= ult.p;
+    salvarEstado();
+    desenharPainel();
+    $("status").textContent = "Desfeito: " + ult.rot;
+  } else {
+    $("status").textContent = "Nada para desfazer.";
+  }
+});
+
+// ---------- Cartas ----------
+const NOMES_CARTA = { dourada: "Dourada", vermelha: "Vermelha", preta: "Preta" };
+function abrirCartas(cor) {
+  $("areaResp").hidden = true;
+  $("tituloCartas").textContent = "Carta " + NOMES_CARTA[cor] + " (só você vê esta lista)";
+  const lista = $("listaCartas");
+  lista.innerHTML = "";
+  const cartas = CARTAS[cor] || [];
+  if (!cartas.length) lista.textContent = "Nenhuma carta cadastrada.";
+  cartas.forEach((c) => {
+    const b = document.createElement("button");
+    b.className = "sec";
+    b.textContent = c.titulo;
+    b.addEventListener("click", async () => {
+      await enviar({ tipo: "carta", cor, texto: c.texto });
+      estado.ultCarta = `${NOMES_CARTA[cor]} · ${c.titulo}`;
+      salvarEstado();
+      $("areaCartas").hidden = true;
+      desenharPainel();
+    });
+    lista.appendChild(b);
+  });
+  $("areaCartas").hidden = false;
+}
+$("cDourada").addEventListener("click", () => abrirCartas("dourada"));
+$("cVermelha").addEventListener("click", () => abrirCartas("vermelha"));
+$("cPreta").addEventListener("click", () => abrirCartas("preta"));
+$("fecharCartas").addEventListener("click", () => { $("areaCartas").hidden = true; });
+
+// ---------- Pausar e encerrar ----------
+$("btnPausar").addEventListener("click", async () => {
+  if (estado.pausado) {
+    estado.pausado = false;
+    salvarEstado();
+    await enviar(estado.ultima || { tipo: "espera", texto: "" }, false);
+  } else {
+    estado.pausado = true;
+    salvarEstado();
+    await enviar({ tipo: "texto", texto: "Pausa" }, false);
+  }
+  desenharPainel();
+});
+
+$("btnEncerrar").addEventListener("click", async () => {
+  if (!confirm("Encerrar o jogo agora?")) return;
+  estado.encerrado = true;
+  estado.pausado = false;
+  salvarEstado();
+  await enviar({ tipo: "texto", texto: "Obrigado por esta noite" }, false);
+  desenharPainel();
+});
+
+$("zerar").addEventListener("click", async () => {
+  if (!confirm("Zerar o jogo? Pontuação e histórico serão apagados.")) return;
+  estado = novoEstado();
+  salvarEstado();
+  await enviar({ tipo: "espera", texto: "" }, false);
+  desenharPainel();
 });
 
 // ---------- Sessão ----------
@@ -156,13 +452,11 @@ async function criarSessao() {
       await set(ref(db, "sessions/" + c), {
         owner: uid,
         criadoEm: Date.now(),
-        tela: { tipo: "espera", texto: "Aguarde...", t: Date.now() }
+        tela: { tipo: "espera", texto: "", t: Date.now() }
       });
       localStorage.setItem("entrenos_sessao", c);
       return c;
-    } catch (e) {
-      console.warn("Tentativa falhou:", e);
-    }
+    } catch (e) { console.warn("Tentativa falhou:", e); }
   }
   throw new Error("Não foi possível criar a sessão. Verifique as regras do Firebase.");
 }
@@ -173,12 +467,14 @@ function mostrarSessao() {
   $("link").textContent = link;
   $("qr").innerHTML = "";
   new QRCode($("qr"), { text: link, width: 160, height: 160 });
-  $("sessao").hidden = false;
-  $("calib").hidden = false;
-  $("comandos").hidden = false;
+  $("jogo").hidden = false;
+  $("sessaoCard").hidden = false;
+  $("barra").hidden = false;
 
   mostrarCalib();
-  enviarCalib(); // garante que a sessão tenha os valores de calibração salvos
+  enviarCalib();
+  carregarEstado();
+  desenharPainel();
 
   if (pararPresenca) pararPresenca();
   pararPresenca = onValue(ref(db, `sessions/${codigo}/presenca`), (snap) => {
@@ -212,24 +508,14 @@ async function iniciar(forcarNova = false) {
   }
 }
 
-async function enviar(tela) {
-  try {
-    await set(ref(db, `sessions/${codigo}/tela`), { ...tela, t: Date.now() });
-    $("status").textContent = "Enviado ✔ " + new Date().toLocaleTimeString();
-  } catch (e) {
-    $("status").textContent = "Erro ao enviar: " + e.message;
-  }
-}
-
+// Botões de teste (data-tipo)
 document.querySelectorAll("button[data-tipo]").forEach((b) => {
-  b.addEventListener("click", () => enviar({ tipo: b.dataset.tipo, texto: b.dataset.texto }));
+  b.addEventListener("click", () => enviar({ tipo: b.dataset.tipo, texto: b.dataset.texto }, false));
 });
-
 $("enviarLivre").addEventListener("click", () => {
   const txt = $("livre").value.trim();
-  if (txt) enviar({ tipo: "texto", texto: txt });
+  if (txt) enviar({ tipo: "texto", texto: txt }, false);
 });
-
 $("copiar").addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText($("link").textContent);
@@ -238,7 +524,6 @@ $("copiar").addEventListener("click", async () => {
     $("status").textContent = "Não consegui copiar. Selecione o link e copie manualmente.";
   }
 });
-
 $("novaSessao").addEventListener("click", () => {
   if (confirm("Gerar uma nova sessão? O código atual deixará de ser usado, e o iPhone precisará do novo código.")) iniciar(true);
 });
