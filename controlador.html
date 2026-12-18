@@ -49,6 +49,34 @@
   #status { font-size: 13px; opacity: .7; margin-bottom: 12px; }
   details > summary { cursor: pointer; color: #d4af37; font-size: 15px; padding: 4px 0; }
 
+ <!-- ============ SEGURANÇA E CONFORTO ============ -->
+<div class="card" id="seguranca" hidden>
+  <details open>
+    <summary>Segurança e conforto</summary>
+
+    <div class="rot">Antes de começar</div>
+    <label class="chk"><input type="checkbox" data-chk="palavra">Palavra de segurança combinada</label>
+    <label class="chk"><input type="checkbox" data-chk="sinal">Sinal físico combinado (ex.: apertar a mão duas vezes)</label>
+    <label class="chk"><input type="checkbox" data-chk="ambiente">Ambiente livre de objetos perigosos</label>
+    <label class="chk"><input type="checkbox" data-chk="sentada">Ela está sentada e confortável</label>
+    <label class="chk"><input type="checkbox" data-chk="bebida">Bebida só se ela quiser, sem excesso</label>
+    <label class="chk"><input type="checkbox" data-chk="aceite">Ela confirmou que quer participar</label>
+
+    <div class="rot">Lembretes</div>
+    <div class="aviso">
+      Ela pode pausar, pular ou parar a qualquer momento, sem explicar.<br>
+      Avise antes de qualquer toque.<br>
+      Tire o headset antes de atividades com toque, objeto, comida, bebida ou movimento.<br>
+      Faça uma pausa sem headset a cada fase.
+    </div>
+
+    <button id="btnTirar">TIRAR O HEADSET</button>
+    <button class="sec" id="btnBemEstar">TUDO BEM?</button>
+    <button id="btnSeguranca">PALAVRA DE SEGURANÇA USADA</button>
+    <div class="dica">Este botão pausa o jogo e deixa a tela dela em "Pausa". Não há pontuação nem punição.</div>
+  </details>
+</div>
+
   /* ---------- Painel do jogo ---------- */
   .topo { display: flex; justify-content: space-between; font-size: 13px; opacity: .85; }
   #pts { color: #d4af37; font-weight: 700; }
@@ -284,6 +312,18 @@ $("resetCalib").addEventListener("click", () => {
   enviarCalib();
 });
 
+ // ---------- Checklist de segurança ----------
+const CHAVE_CHK = "entrenos_chk";
+let marcados = {};
+try { marcados = JSON.parse(localStorage.getItem(CHAVE_CHK) || "{}"); } catch (e) {}
+document.querySelectorAll("input[data-chk]").forEach((c) => {
+  c.checked = !!marcados[c.dataset.chk];
+  c.addEventListener("change", () => {
+    marcados[c.dataset.chk] = c.checked;
+    try { localStorage.setItem(CHAVE_CHK, JSON.stringify(marcados)); } catch (e) {}
+  });
+});
+
 // ---------- Estado do jogo ----------
 function novoEstado() {
   return { i: -1, pontos: 0, pausado: false, encerrado: false, log: [], ultima: null, ultCarta: "" };
@@ -505,6 +545,25 @@ $("btnContagem").addEventListener("click", () => {
   }, false);
 });
 
+ // ---------- Segurança e conforto ----------
+$("btnTirar").addEventListener("click", () => {
+  enviar({ tipo: "tirar", texto: "Pode tirar o headset" }, false);
+});
+
+$("btnBemEstar").addEventListener("click", () => {
+  enviar({ tipo: "bemestar", texto: "Está tudo bem?" }, false);
+});
+
+$("btnSeguranca").addEventListener("click", async () => {
+  if (estado.i >= 0 && !estado.pausado && !estado.encerrado) {
+    estado.pausado = true;
+    salvarEstado();
+  }
+  await enviar({ tipo: "texto", texto: "Pausa" }, false);
+  desenharPainel();
+  $("status").textContent = "Palavra de segurança: jogo em pausa. Tire o headset e converse.";
+});
+
 // ---------- Pausar e encerrar ----------
 $("btnPausar").addEventListener("click", async () => {
   if (estado.pausado) {
@@ -569,6 +628,7 @@ function mostrarSessao() {
   new QRCode($("qr"), { text: link, width: 160, height: 160 });
   $("jogo").hidden = false;
   $("suspense").hidden = false;
+  $("seguranca").hidden = false;
   $("sessaoCard").hidden = false;
   $("barra").hidden = false;
 
