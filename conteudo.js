@@ -75,6 +75,19 @@ const pergunta = (num, titulo, narrativa, texto, opcoes, certa, obs = "") => ({
   }
 });
 
+// Etapa de cartas no fim de cada fase (o fluxo é controlado pelo painel)
+const cartasRodada = (n) => ({
+  fase: n, nome: "Escolha das cartas", tipo: "cartas",
+  publico: "", revelacao: "",
+  secreto: {
+    instrucao: "Ela escolhe uma carta em voz alta e você toca na que ela disser. O painel 'Cartas' conduz o resto: sorteio, aceitar/pular/desistir, conclusão e, na Preta, a escolha da vantagem. Só toque em AVANÇAR quando a etapa estiver concluída.",
+    material: "Nenhum",
+    preparo: "Para a carta Vermelha, avise antes de qualquer aproximação ou toque.",
+    tempo: "5 min",
+    obs: "Cada etapa dá direito a UMA desistência."
+  }
+});
+
 export const RODADAS = [
   // ---------- Introdução do jogo ----------
   cena({
@@ -227,12 +240,135 @@ export const RODADAS = [
     fase: 1, nome: "Encerramento da Fase 1",
     rotulo: "Fase 1 concluída", titulo: "Gelo quebrado",
     narrativa: "Você me conhece mais do que admite, e ainda guarda mais do que mostrou. Respire. Daqui em diante, o jogo deixa de perguntar e começa a provocar.",
-    instrucao: "Depois que ela ler: TIRAR O HEADSET. Pausa com brinde opcional (dose pequena ou sem álcool, com água). Pergunte como ela está. Só recoloque o headset se ela quiser, depois TUDO BEM? e AVANÇAR. (A escolha de cartas entra aqui na próxima entrega.)",
+    instrucao: "Deixe ela ler e toque em AVANÇAR: vêm as cartas (com o headset ainda no rosto).",
+    tempo: "1 min"
+  }),
+
+  cartasRodada(1),
+
+  cena({
+    fase: 1, nome: "Intervalo da Fase 1",
+    rotulo: "Intervalo", titulo: "Respire",
+    narrativa: "Pode tirar o headset. Um brinde, um gole de água, um olhar. Volte quando quiser.",
+    instrucao: "TIRAR O HEADSET. Pausa com brinde opcional (dose pequena ou sem álcool, com água). Pergunte como ela está. Só recoloque o headset se ela quiser, depois TUDO BEM? e AVANÇAR.",
     material: "Bebida opcional e água",
     preparo: "Se ela já estiver mais alta do que o planejado, só água.",
     tempo: "3 min",
     obs: "No máximo duas doses pequenas na fase."
   })
+];
+
+// ---------- Cartas ----------
+export const PONTOS_CARTAS = { dourada: 15, vermelha: 30 };
+
+// DOURADA: conexão, sem contato físico
+export const BANCO_DOURADA = [
+  { titulo: "O Elogio", narrativa: "Algumas palavras só precisam de coragem para sair.", texto: "Faça um elogio sincero ao seu parceiro." },
+  { titulo: "O Dia Mais Feliz", narrativa: "Entre todos os dias, um brilha mais.", texto: "Conte qual foi o momento em que você mais se sentiu feliz ao lado dele." },
+  { titulo: "A Admiração", narrativa: "O que a gente admira costuma ficar calado.", texto: "Revele algo que você sempre admirou no seu parceiro." },
+  { titulo: "A Lembrança que Volta", narrativa: "Algumas memórias pedem uma segunda chance.", texto: "Conte uma lembrança dos dois que você gostaria de reviver." },
+  { titulo: "O Primeiro Encanto", narrativa: "Todo começo tem um detalhe que não se esquece.", texto: "Conte o que mais te encantou nele quando vocês se conheceram." },
+  { titulo: "O Sorriso", narrativa: "Existem gestos pequenos com um poder enorme.", texto: "Diga uma coisa que ele faz e que sempre te faz sorrir." },
+  { titulo: "Daqui a Dez Anos", narrativa: "O futuro também se conta em voz alta.", texto: "Descreva um momento que você sonha viver com ele no futuro." },
+  { titulo: "Obrigada", narrativa: "Há gratidões que ficam esperando a vez.", texto: "Agradeça a ele por algo que você nunca agradeceu." }
+];
+
+// VERMELHA: provocação (a nota é só para o controlador)
+export const BANCO_VERMELHA = [
+  { titulo: "O Sussurro", narrativa: "Algumas frases funcionam melhor quando só uma pessoa as ouve.", texto: "Sussurre uma frase provocante no ouvido do seu parceiro.", nota: "Avise antes de qualquer aproximação. Ele se aproxima e ela sussurra." },
+  { titulo: "A Interpretação", narrativa: "Esta noite, você é atriz. O palco é o escuro.", texto: "Faça uma interpretação sensual, gemendo alto e chamando o nome do seu parceiro.", nota: "Sem pressão: se ela ficar tímida, aceite uma versão mais baixa e entre na brincadeira." },
+  { titulo: "O Desejo Guardado", narrativa: "Todo desejo começa como um pensamento sem dono.", texto: "Conte algo que você gostaria de experimentar com seu parceiro.", nota: "" },
+  { titulo: "O Lugar do Beijo", narrativa: "Às vezes basta descrever, sem mexer um dedo.", texto: "Diga onde você gostaria de ser beijada agora, sem se mexer.", nota: "" },
+  { titulo: "A Lembrança Quente", narrativa: "A memória sabe exatamente onde guardou.", texto: "Conte a lembrança mais quente que você tem com ele.", nota: "" },
+  { titulo: "Três Palavras", narrativa: "Poucas palavras, bem escolhidas, valem uma noite.", texto: "Diga três palavras que descrevem o que você quer dele esta noite.", nota: "" }
+];
+
+// PRETA: três modalidades, sorteadas pelo sistema. Não dá pontos; a recompensa é uma vantagem.
+export const PRETA = {
+  segredo: {
+    nome: "O Segredo Nunca Revelado",
+    intro: {
+      titulo: "O Segredo Nunca Revelado",
+      narrativa: "Há palavras que passam anos esperando a coragem certa. Esta noite, uma delas pode finalmente sair. Aproxime-se, e confie."
+    },
+    itens: [
+      {
+        titulo: "A Confissão",
+        narrativa: "Aqui ninguém julga. Só escuta.",
+        texto: "Existe algo que seu parceiro ainda não sabe sobre você. Conte uma coisa que ele não sabe e você nunca teve coragem de revelar."
+      }
+    ]
+  },
+  decisao: {
+    nome: "A Decisão Proibida",
+    intro: {
+      titulo: "A Decisão Proibida",
+      narrativa: "Toda escolha tem um preço, e algumas cobram mais do que você imagina. Duas portas. Nenhuma delas é inocente."
+    },
+    itens: [
+      {
+        titulo: "A Fantasia Compartilhada",
+        texto: "Se essa fantasia pudesse ser realizada envolvendo uma terceira pessoa, qual situação você preferiria?",
+        opcoes: [
+          "Você realizaria essa experiência com outra mulher.",
+          "Você realizaria essa experiência com outro homem."
+        ]
+      },
+      {
+        titulo: "A Terceira Pessoa",
+        texto: "Se tivesse que passar uma noite inteira em uma situação de grande intimidade com alguém que não fosse seu parceiro, preferiria que essa pessoa fosse alguém:",
+        opcoes: [
+          "Completamente desconhecido.",
+          "Alguém que você já conhece e considera atraente."
+        ]
+      },
+      {
+        titulo: "Superpoderes Proibidos",
+        texto: "Se pudesse escolher um desses poderes, qual seria?",
+        opcoes: [
+          "Mente transparente: ler todos os desejos, fantasias e pensamentos íntimos do seu parceiro, mas ele também teria acesso a todos os seus.",
+          "Memória revelada: ter acesso a todas as conversas, fotos, vídeos e arquivos que você e seu parceiro apagaram desde o início do relacionamento, mas ele também terá acesso a todo o conteúdo que você já apagou."
+        ]
+      }
+    ]
+  },
+  leitura: {
+    nome: "Leitura de Pensamentos",
+    intro: {
+      titulo: "Leitura de Pensamentos",
+      narrativa: "Ele guardou uma resposta antes de você entrar na sala. Será que você consegue ouvi-la sem que ele diga uma palavra?"
+    },
+    itens: [
+      {
+        titulo: "O Cenário Dele",
+        texto: "Qual destes cenários ele escolheria para uma noite só de vocês dois?",
+        opcoes: ["Um hotel de luxo à beira-mar", "Uma cabana isolada na montanha", "Nossa própria casa, com tudo preparado"]
+      },
+      {
+        titulo: "O Olhar Dele",
+        texto: "Qual destas peças ele mais gosta de ver em você?",
+        opcoes: ["Lingerie preta de renda", "A camisa dele, e nada mais", "Um vestido justo e salto alto"]
+      },
+      {
+        titulo: "O Ponto Fraco",
+        texto: "O que mais o deixa sem controle?",
+        opcoes: ["Um sussurro no ouvido", "Beijos no pescoço", "Ser provocado sem poder tocar"]
+      },
+      {
+        titulo: "Quem Conduz",
+        texto: "Se pudesse escolher, quem ele preferiria que conduzisse a noite?",
+        opcoes: ["Ela, no comando", "Ele, no comando", "Revezando ao longo da noite"]
+      }
+    ]
+  }
+};
+
+// Vantagens da Carta Preta (uma por etapa, valem só na fase seguinte)
+export const VANTAGENS = [
+  { id: "futuro", nome: "Visão do Futuro", desc: "espie um desafio da próxima fase" },
+  { id: "inversao", nome: "Inversão de Papéis", desc: "ele responde a uma pergunta no seu lugar" },
+  { id: "destino", nome: "Escolha do Destino", desc: "decida entre dois desafios da próxima fase" },
+  { id: "progresso", nome: "Visão de Progresso", desc: "veja sua pontuação durante a próxima fase" }
 ];
 
 // Cartas atuais (o sistema novo de cartas entra na próxima entrega)
