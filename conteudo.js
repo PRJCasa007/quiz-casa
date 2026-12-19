@@ -246,41 +246,41 @@ export const RODADAS = [
 
   cena({
     fase: 1, nome: "As Cartas: apresentação",
-    rotulo: "Um novo elemento", titulo: "As Cartas",
-    narrativa: "Ao fim de cada fase, o jogo te oferece três cartas. Você escolhe uma, só uma, e quem decide é você. Cada carta guarda um tipo de desafio e uma recompensa diferente. Nada é obrigatório: você pode pular ou desistir, sem nenhuma punição.",
-    instrucao: "Deixe ela ler (ou leia em voz baixa) e toque em AVANÇAR: vêm as explicações de cada carta.",
+    rotulo: "Um novo momento", titulo: "As Cartas",
+    narrativa: "Você chegou até aqui. Agora o jogo muda de ritmo. Ao final de cada fase, três cartas vão aparecer diante de você, e você tem o direito de escolher UMA. Cada uma guarda um tipo de desafio e uma recompensa diferentes. Vou te explicar cada uma, com calma, antes de você decidir. Nada aqui é obrigatório: você pode pular, pode desistir, pode parar quando quiser.",
+    instrucao: "Deixe ela ler (ou leia em voz baixa) e toque em AVANÇAR: vêm as explicações de cada carta, uma por vez.",
     tempo: "1 min"
   }),
 
   cena({
     fase: 1, nome: "As Cartas: Dourada",
-    rotulo: "Carta 1 de 3", titulo: "A Dourada, Conexão",
-    narrativa: "Um desafio só de olhar, voz e proximidade, sem nenhum toque. Você sorteia, pode aceitar ou pular (e outro desafio surge). Recompensa: +15 pontos.",
+    rotulo: "Primeira carta", titulo: "A Dourada: Conexão",
+    narrativa: "A carta da proximidade que não precisa de toque. Seus desafios são feitos de conversa, elogios, lembranças, sentimentos e demonstrações de carinho. Nenhum contato físico é exigido. Se o desafio sorteado não te agradar, você pode pular e outro será sorteado. Recompensa: +15 pontos.",
     instrucao: "Leia em voz baixa se ela precisar. Toque em AVANÇAR.",
     tempo: "30 s"
   }),
 
   cena({
     fase: 1, nome: "As Cartas: Vermelha",
-    rotulo: "Carta 2 de 3", titulo: "A Vermelha, Provocação",
-    narrativa: "Mais ousada: um desafio que esquenta o clima. Você pode pular uma única vez, e o desafio seguinte já vale. Recompensa: +30 pontos, o dobro da Dourada.",
+    rotulo: "Segunda carta", titulo: "A Vermelha: Provocação",
+    narrativa: "Aqui o clima esquenta. Os desafios podem envolver falas sugestivas, interpretações, provocações e interações físicas, sempre consensuais: nada acontece sem o seu aceite. Você pode pular apenas uma vez; depois disso, o desafio sorteado vale, ou você usa o seu direito de desistir. Recompensa: +30 pontos, o dobro da Dourada.",
     instrucao: "Avise antes de qualquer aproximação ou toque. Toque em AVANÇAR.",
     tempo: "30 s"
   }),
 
   cena({
     fase: 1, nome: "As Cartas: Preta",
-    rotulo: "Carta 3 de 3", titulo: "A Preta, Lado Proibido",
-    narrativa: "Não dá pontos, e sim algo melhor: um segredo, uma decisão proibida ou a leitura dos seus pensamentos. Ao concluir, você escolhe UMA vantagem estratégica para a próxima fase: ver o futuro, inverter papéis, escolher o destino ou ver seu progresso. Ela vale só na fase seguinte e não acumula.",
-    instrucao: "Toque em AVANÇAR: ela escolhe uma carta em voz alta.",
+    rotulo: "Terceira carta", titulo: "A Preta: Lado Proibido",
+    narrativa: "A mais misteriosa. Ela te leva por revelações, dilemas e descobertas sobre os desejos e os pensamentos do casal. Diferentemente da Dourada e da Vermelha, ela não concede pontos. A recompensa é outra: você segue para a próxima fase com uma vantagem estratégica, uma só, escolhida por você. Ela vale apenas na fase seguinte e não se acumula.",
+    instrucao: "Toque em AVANÇAR.",
     tempo: "45 s"
   }),
 
   cena({
     fase: 1, nome: "As Cartas: seu direito",
     rotulo: "Antes de escolher", titulo: "A escolha é sua",
-    narrativa: "Você pode desistir da carta escolhida, uma vez por rodada. A carta some e você escolhe entre as outras duas. Desistir da Preta não dá vantagem. Pausar, a palavra de segurança e o direito de dizer não continuam sempre valendo. Agora escolha.",
-    instrucao: "Toque em AVANÇAR: aparecem as três cartas para ela escolher.",
+    narrativa: "Você escolhe uma carta, e só você decide qual. Se depois de escolher mudar de ideia, pode desistir uma vez, e a carta sai do jogo; então escolha entre as outras duas. Desistir da Preta significa abrir mão da vantagem. Pausar, a palavra de segurança e o seu direito de dizer não valem o tempo todo, sem nenhuma consequência. Quando estiver pronta, diga qual carta você escolhe.",
+    instrucao: "Toque em AVANÇAR: aparecem as três cartas e ela diz em voz alta qual escolhe.",
     tempo: "30 s"
   }),
 
