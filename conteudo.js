@@ -1,5 +1,6 @@
-// FASE 1 - Quebrando o Gelo
-// Preencha as respostas certas aqui (ou deixe "?" e confira de cabeça).
+// ENTRE NÓS — conteúdo do jogo
+// Entrega 1: introdução, regras, abertura de fase, desafios com narrativa e Fase 1.
+// Respostas certas: preencha aqui ou deixe "?" e confira de cabeça (o repositório é público).
 const R = {
   q1: "?",   // comida favorita dele
   q2: "?",   // hobby preferido dele
@@ -14,22 +15,59 @@ const R = {
   q11: "?"   // posição que nunca fizemos
 };
 
+// Abertura de cada fase (as fases 2 a 5 já têm o texto pronto; entram nas rodadas quando montarmos o conteúdo delas)
 export const FASES = [
-  { n: 1, nome: "Quebrando o Gelo" },
-  { n: 2, nome: "Mistério" },
-  { n: 3, nome: "Conexão" },
-  { n: 4, nome: "Sedução" },
-  { n: 5, nome: "A Decisão Final" }
+  {
+    n: 1, nome: "Quebrando o Gelo", rotulo: "Fase 1",
+    narrativa: "Antes de elevarmos a temperatura, preciso descobrir o quanto você realmente me conhece. Preferências, curiosidades, memórias que só nós dois guardamos. Afinal, algumas descobertas podem ser surpreendentes..."
+  },
+  {
+    n: 2, nome: "Mistério", rotulo: "Fase 2",
+    narrativa: "Agora a curiosidade muda de lado: você deixa de saber e começa a descobrir. Objetos, escolhas às cegas, surpresas que só se entendem com o toque. Confie em mim. E não espie."
+  },
+  {
+    n: 3, nome: "Conexão", rotulo: "Fase 3",
+    narrativa: "Chega de adivinhar de longe. Esta fase é feita de proximidade: mãos, respiração, ritmo. Quem conduz quem? Descubra devagar."
+  },
+  {
+    n: 4, nome: "Sedução", rotulo: "Fase 4",
+    narrativa: "A paciência vai ser testada. Aqui, cada olhar demora um segundo a mais, e cada pausa diz mais do que a pergunta. A noite sabe aonde quer chegar."
+  },
+  {
+    n: 5, nome: "A Decisão Final", rotulo: "Fase 5",
+    narrativa: "Tudo o que veio antes foi caminho. Agora a escolha é sua, e só sua. Sem pressão, sem pressa, com a coragem que você já mostrou."
+  }
 ];
 
-const pergunta = (nome, texto, opcoes, certa, obs = "") => ({
-  fase: 1, nome, tipo: "pergunta",
-  rotulo: "Pergunta " + nome.split(".")[0],
-  publico: texto,
-  opcoes,
-  revelacao: "",
+// ---------- Construtores ----------
+const cena = (o) => ({
+  fase: o.fase, nome: o.nome, tipo: "cena", auto: true,
+  rotulo: o.rotulo || null, titulo: o.titulo || null, narrativa: o.narrativa || null, cta: o.cta || null,
+  publico: "", revelacao: "",
   secreto: {
-    instrucao: "Ela responde em voz alta. Depois: REGISTRAR, Acertou (+15) ou 0 se errar, sem punição. Responda 'certo' ou 'quase' e avance.",
+    instrucao: o.instrucao || "Aparece sozinha na tela dela. Dê um tempo para ela ler (ou leia em voz baixa) e toque em AVANÇAR.",
+    material: o.material || "Nenhum",
+    preparo: o.preparo || "Nenhum",
+    tempo: o.tempo || "1 min",
+    obs: o.obs || ""
+  }
+});
+
+const introFase = (n) => {
+  const f = FASES.find((x) => x.n === n);
+  return cena({
+    fase: n, nome: "Abertura da Fase " + n,
+    rotulo: f.rotulo, titulo: f.nome, narrativa: f.narrativa,
+    tempo: "1 min"
+  });
+};
+
+const pergunta = (num, titulo, narrativa, texto, opcoes, certa, obs = "") => ({
+  fase: 1, nome: num + ". " + titulo, tipo: "pergunta",
+  rotulo: "Pergunta " + num + " de 12",
+  titulo, narrativa, publico: texto, opcoes, revelacao: "",
+  secreto: {
+    instrucao: "Toque em MOSTRAR. Ela responde em voz alta: marque 'Ela escolheu' para destacar na tela dela e depois 'Revelar a certa'. REGISTRAR: Acertou (+15), ou 0 se errar, sem punição.",
     material: "Nenhum",
     preparo: "Resposta certa: " + certa,
     tempo: "1 min",
@@ -38,51 +76,90 @@ const pergunta = (nome, texto, opcoes, certa, obs = "") => ({
 });
 
 export const RODADAS = [
-  {
-    fase: 1, nome: "Abertura",
-    publico: "Esta noite é só nossa.",
-    revelacao: "",
-    secreto: {
-      instrucao: "Antes do headset: brinde com dose pequena ou versão sem álcool, igual na aparência. Depois ela coloca o headset. Use TUDO BEM? antes de começar. Lembre a palavra de segurança e o sinal físico.",
-      material: "2 doses pequenas (uma sem álcool) e água",
-      preparo: "Ambiente livre de objetos perigosos. Ela sentada.",
-      tempo: "3 min",
-      obs: "Álcool sempre opcional. Sem álcool vale igual."
-    }
-  },
+  // ---------- Introdução do jogo ----------
+  cena({
+    fase: 1, nome: "Boas-vindas",
+    rotulo: "Entre nós", titulo: "Bem-vinda",
+    narrativa: "Há noites que simplesmente acontecem. Outras são desenhadas, detalhe por detalhe. Esta foi desenhada para você, e você ainda não sabe quase nada sobre ela.",
+    instrucao: "Esta tela aparece assim que você toca em INICIAR, então ela já deve estar com o headset. Antes: brinde com dose pequena (ou a versão sem álcool, igual na aparência), ela sentada, ambiente livre de objetos perigosos. Lembre a palavra de segurança e o sinal físico, e use TUDO BEM? antes de começar.",
+    material: "2 doses pequenas (uma sem álcool) e água",
+    preparo: "Checklist de segurança marcado. Palavra de segurança e sinal combinados.",
+    tempo: "3 min",
+    obs: "Álcool sempre opcional. Sem álcool vale igual."
+  }),
+  cena({
+    fase: 1, nome: "Regra 1: a voz",
+    rotulo: "As regras · 1 de 4", titulo: "Sua voz é o controle",
+    narrativa: "Você não precisa tocar em nada. Escolha em voz alta, e eu cuido do resto. Cada palavra sua move o jogo.",
+    instrucao: "Se quiser, repita a regra em voz alta e devagar."
+  }),
+  cena({
+    fase: 1, nome: "Regra 2: os pontos",
+    rotulo: "As regras · 2 de 4", titulo: "Os pontos são segredo",
+    narrativa: "Cada resposta rende pontos. Quantos você tem? Isso fica comigo, até o dia em que você mereça saber."
+  }),
+  cena({
+    fase: 1, nome: "Regra 3: as cartas",
+    rotulo: "As regras · 3 de 4", titulo: "As cartas decidem",
+    narrativa: "Ao fim de cada fase, três cartas esperam por você: a Dourada, a Vermelha e a Preta. Cada uma pede algo diferente. Só uma delas esconde um poder."
+  }),
+  cena({
+    fase: 1, nome: "Regra 4: a liberdade",
+    rotulo: "As regras · 4 de 4", titulo: "Você sempre pode parar",
+    narrativa: "Passar, pausar ou parar: tudo é permitido, sem explicação e sem castigo. A palavra combinada interrompe tudo na hora.",
+    instrucao: "Diga a palavra de segurança em voz alta agora, para ela lembrar, e confirme o sinal físico."
+  }),
+  cena({
+    fase: 1, nome: "O convite",
+    rotulo: "Quando quiser", titulo: "Pronta?",
+    narrativa: "Respire fundo. Depois da primeira pergunta, a noite já não será a mesma.",
+    cta: "Diga: estou pronta",
+    instrucao: "Espere ela dizer que está pronta. Só então toque em AVANÇAR."
+  }),
 
-  pergunta("1. Comida favorita",
+  // ---------- Fase 1 ----------
+  introFase(1),
+
+  pergunta(1, "O Cardápio Secreto",
+    "Dizem que o caminho para o coração passa pelo estômago. Vamos ver se você conhece o mapa.",
     "Qual destas comidas está entre as favoritas dele?",
     ["Churrasco", "Strogonoff", "Dobradinha"], R.q1),
 
-  pergunta("2. Hobby",
+  pergunta(2, "O Passatempo",
+    "Todo mundo tem um lugar onde se desliga do mundo. Você sabe qual é o dele?",
     "Qual é a atividade preferida dele?",
     ["Tocar violão", "Assistir filmes", "Fazer esportes"], R.q2),
 
-  pergunta("3. O que nunca fizemos",
+  pergunta(3, "Lacunas da Nossa História",
+    "Sete anos dão para muita coisa, mas não para tudo. Uma destas ainda ficou de fora.",
     "Qual destas coisas nós nunca fizemos juntos?",
     ["Academia", "Cinema", "Corrida ou trilha"], R.q3),
 
-  pergunta("4. Comida do início",
+  pergunta(4, "Primeiros Encontros",
+    "No começo, o programa era o de menos. O que importava era a companhia, e o que vinha no prato.",
     "No início do relacionamento, qual comida nós comíamos com mais frequência quando saíamos?",
     ["Hambúrguer", "Cachorro-quente", "Pizza"], R.q4),
 
-  pergunta("5. Primeiro beijo: dia",
+  pergunta(5, "O Primeiro Beijo",
+    "Algumas datas não aparecem no calendário, mas ficam gravadas na pele.",
     "Em que dia da semana nos beijamos pela primeira vez?",
     ["Sábado", "Domingo"], R.q5),
 
-  pergunta("6. Primeiro beijo: roupa",
+  pergunta(6, "O Figurino",
+    "Cada detalhe daquele dia ficou guardado. Inclusive o que você vestia.",
     "Que cor de roupa você estava usando nesse dia?",
     ["Azul", "Bege", "Amarela"], R.q6),
 
+  // ---------- Bebida Misteriosa ----------
   {
-    fase: 1, nome: "BEBIDA MISTERIOSA", tipo: "pergunta",
-    rotulo: "Bebida Misteriosa · +25 pontos",
-    publico: "Você aceita provar agora?",
-    opcoes: ["Aceitar", "Passar"],
+    fase: 1, nome: "BEBIDA MISTERIOSA", tipo: "pergunta", letras: false,
+    rotulo: "Desafio especial", titulo: "A Bebida Misteriosa", pts: "+25 PONTOS",
+    narrativa: "Sobre a mesa, um copo sem rótulo. Ninguém diz o que há dentro, só que a noite muda depois do primeiro gole. Talvez seja doce. Talvez queime. Talvez não seja nada do que você imagina.",
+    publico: "Você aceita a Bebida Misteriosa?",
+    opcoes: ["ACEITAR", "RECUSAR"],
     revelacao: "Que sabor é esse?",
     secreto: {
-      instrucao: "1) ESCURECER TELA e mensagem misteriosa. 2) MOSTRAR (os +25 aparecem para ela, exceção prevista). 3) Se aceitar: TIRAR O HEADSET, olhos fechados, ela prova, pergunte 'que sabor é esse?' (sem certo ou errado), água, recolocar o headset. 4) REGISTRAR: 'Aceitou a Bebida Misteriosa (+25)'. Se passar: 'Pulou' (0), sem insistir.",
+      instrucao: "1) Toque em ESCURECER TELA e mande a mensagem misteriosa. 2) MOSTRAR (os +25 aparecem para ela: é a única exceção à regra dos pontos escondidos). 3) Marque 'Ela escolheu'. Se aceitar: TIRAR O HEADSET, olhos fechados, ela prova, pergunte 'que sabor é esse?' (sem certo ou errado), água, recolocar o headset. 4) REGISTRAR: 'Aceitou a Bebida Misteriosa'. Se recusar: 'Pulou' (0), sem insistir.",
       material: "2 bebidas parecidas (uma sem álcool, a outra bem leve), copo opaco ou canudo, água",
       preparo: "Você sabe qual é qual. Quem não quiser álcool fica com a versão sem, e vale igual.",
       tempo: "4 min",
@@ -90,33 +167,46 @@ export const RODADAS = [
     }
   },
 
-  pergunta("7. A primeira vez: local",
+  cena({
+    fase: 1, nome: "Interlúdio",
+    rotulo: "Interlúdio", titulo: "A temperatura sobe",
+    narrativa: "Até aqui, as lembranças se contavam em voz alta. As próximas se contam mais baixo... e mais perto.",
+    instrucao: "Daqui em diante, fale mais baixo e mais devagar.",
+    tempo: "1 min"
+  }),
+
+  pergunta(7, "A Primeira Vez",
+    "Existe uma noite que só vocês dois conhecem por inteiro. Até o cenário faz parte da memória.",
     "Em qual destes locais nós transamos pela primeira vez?",
     ["Motel", "Quarto dele", "Seu quarto"], R.q7,
-    "Fale mais baixo e devagar daqui em diante."),
+    "Fale mais baixo e devagar."),
 
-  pergunta("8. Parte do corpo",
+  pergunta(8, "O Mapa do Desejo",
+    "Todo corpo tem um mapa. O dele tem um ponto que ele nunca consegue disfarçar.",
     "Qual parte do seu corpo ele mais gosta?",
     ["Bunda", "Boca", "Cabelo"], R.q8),
 
-  pergunta("9. A primeira vez: calcinha",
+  pergunta(9, "Por Baixo das Roupas",
+    "Nem tudo o que importava aparecia. Naquela noite, havia um segredo por baixo do que você vestia.",
     "Qual era a cor da sua calcinha no dia em que transamos pela primeira vez?",
     ["Vermelha", "Azul", "Branca"], R.q9),
 
-  pergunta("10. Situação inusitada",
+  pergunta(10, "Noites Inesperadas",
+    "Nem toda noite segue o roteiro. Algumas viram história para contar, e rir, depois.",
     "Qual destas situações inusitadas já aconteceu em uma noite nossa?",
     ["Quebramos um móvel durante as preliminares", "Dormimos no meio do sexo", "Tivemos que nos esconder para não sermos vistos"], R.q10,
     "Boa para rirem juntos. Conte a sua lembrança em uma frase."),
 
-  pergunta("11. Posição que nunca fizemos",
+  pergunta(11, "O Que Ainda Falta",
+    "O mapa é grande, e nem todo território foi visitado.",
     "Qual destas posições nós nunca fizemos juntos?",
     ["Carrinho de mão", "Cavalgada invertida", "69"], R.q11,
     "Pergunta de risada. Fale baixo e sorria, sem pressa."),
 
   {
-    fase: 1, nome: "12. O que toparia testar",
-    tipo: "pergunta",
-    rotulo: "Pergunta 12",
+    fase: 1, nome: "12. A Porta Entreaberta", tipo: "pergunta",
+    rotulo: "Pergunta 12 de 12", titulo: "A Porta Entreaberta",
+    narrativa: "Existem coisas que ficam em silêncio por falta de convite. Esta pergunta é o convite.",
     publico: "Qual destes cenários nunca exploramos e você toparia testar comigo?",
     opcoes: [
       "Venda nos olhos para aumentar a sensação do toque",
@@ -125,7 +215,7 @@ export const RODADAS = [
     ],
     revelacao: "",
     secreto: {
-      instrucao: "Diga em voz alta ANTES de mostrar: 'Se nenhuma, pode dizer nenhuma por enquanto, ou passar.' Depois: REGISTRAR, Respondeu (+10) para qualquer resposta, inclusive 'nenhuma'. Nunca 'Acertou'. Sem comentário de aprovação ou desaprovação.",
+      instrucao: "Diga em voz alta ANTES de mostrar: 'Se nenhuma, pode dizer nenhuma por enquanto, ou passar.' Depois: marque 'Ela escolheu' e REGISTRAR, Respondeu (+10) para qualquer resposta, inclusive 'nenhuma'. Nunca 'Acertou'. Sem comentário de aprovação ou desaprovação.",
       material: "Nenhum",
       preparo: "Anote a resposta (A, B, C ou nenhuma). Ela orienta a Fase 4. Nada é combinado aqui, só um termômetro.",
       tempo: "2 min",
@@ -133,20 +223,19 @@ export const RODADAS = [
     }
   },
 
-  {
+  cena({
     fase: 1, nome: "Encerramento da Fase 1",
-    publico: "Primeira fase concluída.\n\nA noite está só começando.",
-    revelacao: "",
-    secreto: {
-      instrucao: "TIRAR O HEADSET. Pausa com brinde opcional (dose pequena ou sem álcool, com água). Pergunte como ela está. Só recoloque o headset se ela quiser, depois TUDO BEM? e AVANÇAR.",
-      material: "Bebida opcional e água",
-      preparo: "Se ela já estiver mais alta do que o planejado, só água.",
-      tempo: "3 min",
-      obs: "No máximo duas doses pequenas na fase."
-    }
-  }
+    rotulo: "Fase 1 concluída", titulo: "Gelo quebrado",
+    narrativa: "Você me conhece mais do que admite, e ainda guarda mais do que mostrou. Respire. Daqui em diante, o jogo deixa de perguntar e começa a provocar.",
+    instrucao: "Depois que ela ler: TIRAR O HEADSET. Pausa com brinde opcional (dose pequena ou sem álcool, com água). Pergunte como ela está. Só recoloque o headset se ela quiser, depois TUDO BEM? e AVANÇAR. (A escolha de cartas entra aqui na próxima entrega.)",
+    material: "Bebida opcional e água",
+    preparo: "Se ela já estiver mais alta do que o planejado, só água.",
+    tempo: "3 min",
+    obs: "No máximo duas doses pequenas na fase."
+  })
 ];
 
+// Cartas atuais (o sistema novo de cartas entra na próxima entrega)
 export const CARTAS = {
   dourada: [
     { titulo: "Elogio", texto: "Diga o que mais admira em mim" },
