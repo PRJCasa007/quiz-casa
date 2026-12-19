@@ -24,7 +24,9 @@ export const FASES = [
 
 const pergunta = (nome, texto, opcoes, certa, obs = "") => ({
   fase: 1, nome, tipo: "pergunta",
-  publico: texto + "\n\n" + opcoes.join("\n"),
+  rotulo: "Pergunta " + nome.split(".")[0],
+  publico: texto,
+  opcoes,
   revelacao: "",
   secreto: {
     instrucao: "Ela responde em voz alta. Depois: REGISTRAR, Acertou (+15) ou 0 se errar, sem punição. Responda 'certo' ou 'quase' e avance.",
@@ -51,31 +53,33 @@ export const RODADAS = [
 
   pergunta("1. Comida favorita",
     "Qual destas comidas está entre as favoritas dele?",
-    ["A) Churrasco", "B) Strogonoff", "C) Dobradinha"], R.q1),
+    ["Churrasco", "Strogonoff", "Dobradinha"], R.q1),
 
   pergunta("2. Hobby",
     "Qual é a atividade preferida dele?",
-    ["A) Tocar violão", "B) Assistir filmes", "C) Fazer esportes"], R.q2),
+    ["Tocar violão", "Assistir filmes", "Fazer esportes"], R.q2),
 
   pergunta("3. O que nunca fizemos",
     "Qual destas coisas nós nunca fizemos juntos?",
-    ["A) Academia", "B) Cinema", "C) Corrida ou trilha"], R.q3),
+    ["Academia", "Cinema", "Corrida ou trilha"], R.q3),
 
   pergunta("4. Comida do início",
     "No início do relacionamento, qual comida nós comíamos com mais frequência quando saíamos?",
-    ["A) Hambúrguer", "B) Cachorro-quente", "C) Pizza"], R.q4),
+    ["Hambúrguer", "Cachorro-quente", "Pizza"], R.q4),
 
   pergunta("5. Primeiro beijo: dia",
     "Em que dia da semana nos beijamos pela primeira vez?",
-    ["A) Sábado", "B) Domingo"], R.q5),
+    ["Sábado", "Domingo"], R.q5),
 
   pergunta("6. Primeiro beijo: roupa",
     "Que cor de roupa você estava usando nesse dia?",
-    ["A) Azul", "B) Bege", "C) Amarela"], R.q6),
+    ["Azul", "Bege", "Amarela"], R.q6),
 
   {
-    fase: 1, nome: "BEBIDA MISTERIOSA", tipo: "texto",
-    publico: "Bebida Misteriosa\n\nVocê aceita provar agora por +25 pontos?\n\nAceitar ou passar",
+    fase: 1, nome: "BEBIDA MISTERIOSA", tipo: "pergunta",
+    rotulo: "Bebida Misteriosa · +25 pontos",
+    publico: "Você aceita provar agora?",
+    opcoes: ["Aceitar", "Passar"],
     revelacao: "Que sabor é esse?",
     secreto: {
       instrucao: "1) ESCURECER TELA e mensagem misteriosa. 2) MOSTRAR (os +25 aparecem para ela, exceção prevista). 3) Se aceitar: TIRAR O HEADSET, olhos fechados, ela prova, pergunte 'que sabor é esse?' (sem certo ou errado), água, recolocar o headset. 4) REGISTRAR: 'Aceitou a Bebida Misteriosa (+25)'. Se passar: 'Pulou' (0), sem insistir.",
@@ -88,31 +92,37 @@ export const RODADAS = [
 
   pergunta("7. A primeira vez: local",
     "Em qual destes locais nós transamos pela primeira vez?",
-    ["A) Motel", "B) Quarto dele", "C) Seu quarto"], R.q7,
+    ["Motel", "Quarto dele", "Seu quarto"], R.q7,
     "Fale mais baixo e devagar daqui em diante."),
 
   pergunta("8. Parte do corpo",
     "Qual parte do seu corpo ele mais gosta?",
-    ["A) Bunda", "B) Boca", "C) Cabelo"], R.q8),
+    ["Bunda", "Boca", "Cabelo"], R.q8),
 
   pergunta("9. A primeira vez: calcinha",
     "Qual era a cor da sua calcinha no dia em que transamos pela primeira vez?",
-    ["A) Vermelha", "B) Azul", "C) Branca"], R.q9),
+    ["Vermelha", "Azul", "Branca"], R.q9),
 
   pergunta("10. Situação inusitada",
     "Qual destas situações inusitadas já aconteceu em uma noite nossa?",
-    ["A) Quebramos um móvel durante as preliminares", "B) Dormimos no meio do sexo", "C) Tivemos que nos esconder para não sermos vistos"], R.q10,
+    ["Quebramos um móvel durante as preliminares", "Dormimos no meio do sexo", "Tivemos que nos esconder para não sermos vistos"], R.q10,
     "Boa para rirem juntos. Conte a sua lembrança em uma frase."),
 
   pergunta("11. Posição que nunca fizemos",
     "Qual destas posições nós nunca fizemos juntos?",
-    ["A) Carrinho de mão", "B) Cavalgada invertida", "C) 69"], R.q11,
+    ["Carrinho de mão", "Cavalgada invertida", "69"], R.q11,
     "Pergunta de risada. Fale baixo e sorria, sem pressa."),
 
   {
     fase: 1, nome: "12. O que toparia testar",
     tipo: "pergunta",
-    publico: "Qual destes cenários nunca exploramos e você toparia testar comigo?\n\nA) Venda nos olhos para aumentar a sensação do toque\nB) Gelo ou óleo de massagem quente pelo corpo todo\nC) Tudo na frente do espelho com a luz acesa",
+    rotulo: "Pergunta 12",
+    publico: "Qual destes cenários nunca exploramos e você toparia testar comigo?",
+    opcoes: [
+      "Venda nos olhos para aumentar a sensação do toque",
+      "Gelo ou óleo de massagem quente pelo corpo todo",
+      "Tudo na frente do espelho com a luz acesa"
+    ],
     revelacao: "",
     secreto: {
       instrucao: "Diga em voz alta ANTES de mostrar: 'Se nenhuma, pode dizer nenhuma por enquanto, ou passar.' Depois: REGISTRAR, Respondeu (+10) para qualquer resposta, inclusive 'nenhuma'. Nunca 'Acertou'. Sem comentário de aprovação ou desaprovação.",
