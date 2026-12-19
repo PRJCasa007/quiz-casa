@@ -425,7 +425,7 @@ $("btnIniciar").addEventListener("click", async () => {
 
 $("btnMostrar").addEventListener("click", () => {
   const r = rodadaAtual();
-  if (r) enviar({ tipo: "texto", texto: r.publico });
+  if (r) enviar({ tipo: r.tipo || "texto", texto: r.publico });;
 });
 
 $("btnRevelar").addEventListener("click", async () => {
@@ -455,6 +455,7 @@ const RESULTADOS = [
   { rot: "Completou o desafio", p: 20 },
   { rot: "Acertou", p: 15 },
   { rot: "Descobriu a surpresa", p: 20 },
+  { rot: "Aceitou a Bebida Misteriosa", p: 25 },
   { rot: "Pulou (sem pontos, sem punição)", p: 0 },
   { rot: "Adiar (sem pontos, sem punição)", p: 0 }
 ];
