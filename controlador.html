@@ -78,6 +78,15 @@
   #marcaArea .linha button { text-align: center; padding: 12px 4px; }
   #ultCarta { font-size: 12px; opacity: .7; margin-top: 8px; }
 
+  /* ---------- Cartas e vantagens ---------- */
+  #cartasCard { border-color: #d4af37; }
+  #vantCard { border-color: #cdb87a; }
+  #cxArea button, #vantAcoes button { text-align: left; }
+  #cxArea button.dour { background: #8a6f2a; color: #000; border-color: #d4af37; font-weight: 700; }
+  #cxArea button.verm { background: #a3182f; border-color: #e0344f; font-weight: 700; }
+  #cxArea button.pret { background: #000; border-color: #f4ede4; font-weight: 700; }
+  details > summary + .cartas { margin-top: 8px; }
+
   /* ---------- Modo suspense ---------- */
   #suspense { border-color: #8a6f2a; }
   #suspense button.peq { font-size: 14px; padding: 10px; text-align: left; }
@@ -181,18 +190,40 @@
     <button id="btnAvancar" disabled>AVANÇAR ▶</button>
   </div>
 
-  <div class="rot">Cartas</div>
-  <div class="cartas">
-    <button id="cDourada" disabled>DOURADA</button>
-    <button id="cVermelha" disabled>VERMELHA</button>
-    <button id="cPreta" disabled>PRETA</button>
-  </div>
-  <div class="sub" id="areaCartas" hidden>
-    <div class="rot" style="margin-top:0" id="tituloCartas">Cartas</div>
-    <div id="listaCartas"></div>
-    <button class="sec" id="fecharCartas">Fechar</button>
-  </div>
-  <div id="ultCarta"></div>
+  <details>
+    <summary>Cartas avulsas (manual)</summary>
+    <div class="cartas">
+      <button id="cDourada" disabled>DOURADA</button>
+      <button id="cVermelha" disabled>VERMELHA</button>
+      <button id="cPreta" disabled>PRETA</button>
+    </div>
+    <div class="sub" id="areaCartas" hidden>
+      <div class="rot" style="margin-top:0" id="tituloCartas">Cartas</div>
+      <div id="listaCartas"></div>
+      <button class="sec" id="fecharCartas">Fechar</button>
+    </div>
+    <div id="ultCarta"></div>
+  </details>
+</div>
+
+<!-- ============ CARTAS DO FIM DA FASE ============ -->
+<div class="card" id="cartasCard" hidden>
+  <h2 id="cxTitulo">Cartas</h2>
+  <div class="dica" id="cxInfo"></div>
+  <div class="rot">Ela verá</div>
+  <div class="caixaPub" id="cxVisto" hidden></div>
+  <div class="rot">Só para você</div>
+  <div class="segredo" id="cxSecreto" hidden></div>
+  <div id="cxArea"></div>
+  <div class="rot">Registros das cartas</div>
+  <div class="dica" id="cxRegistros" style="white-space:pre-line">—</div>
+</div>
+
+<!-- ============ VANTAGEM ATIVA ============ -->
+<div class="card" id="vantCard" hidden>
+  <h2>Vantagem ativa</h2>
+  <div class="dica" id="vantInfo"></div>
+  <div id="vantAcoes"></div>
 </div>
 
 <!-- ============ MODO SUSPENSE ============ -->
@@ -277,7 +308,7 @@
 <script type="module">
 import { db, entrar } from "./firebase-config.js";
 import { ref, set, get, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-import { FASES, RODADAS, CARTAS } from "./conteudo.js";
+import { FASES, RODADAS, CARTAS, PONTOS_CARTAS, BANCO_DOURADA, BANCO_VERMELHA, PRETA, VANTAGENS } from "./conteudo.js";
 
 const $ = (id) => document.getElementById(id);
 const ALFABETO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -338,7 +369,10 @@ document.querySelectorAll("input[data-chk]").forEach((c) => {
 
 // ---------- Estado do jogo ----------
 function novoEstado() {
-  return { i: -1, pontos: 0, pausado: false, encerrado: false, log: [], ultima: null, ultCarta: "" };
+  return {
+    i: -1, pontos: 0, pausado: false, encerrado: false, log: [], ultima: null, ultCarta: "",
+    usadas: {}, cx: null, vantagem: null, alts: {}, destino: null, registros: []
+  };
 }
 let estado = novoEstado();
 const chaveEstado = () => "entrenos_estado_" + codigo;
@@ -352,7 +386,15 @@ function carregarEstado() {
   } catch (e) { estado = novoEstado(); }
 }
 
-const rodadaAtual = () => (estado.i >= 0 ? RODADAS[estado.i] : null);
+// Se ela usou "Escolha do Destino" nesta rodada, vale a alternativa
+const rodadaAtual = () => {
+  if (estado.i < 0) return null;
+  const r = RODADAS[estado.i];
+  if (r.alt && estado.alts && estado.alts[estado.i]) {
+    return { ...r, ...r.alt, secreto: r.alt.secreto || r.secreto, alt: null };
+  }
+  return r;
+};
 
 // Monta o que vai para a tela dela (só o conteúdo público)
 const montarTela = (r) => ({
@@ -380,7 +422,8 @@ function resumo(r) {
   return p.join("\n") || "(sem texto)";
 }
 
-const temConteudo = (r) => !!(r && (r.publico || r.titulo || r.narrativa || r.opcoes));
+const temConteudo = (r) => !!(r && r.tipo !== "cartas" && (r.publico || r.titulo || r.narrativa || r.opcoes));
+const resumoTela = (t) => resumo({ ...t, publico: t.texto });
 
 // ---------- Marcações na tela dela ----------
 let marcaSel = null;
@@ -426,6 +469,15 @@ function desenharPainel() {
   const iniciado = estado.i >= 0;
   const ativo = iniciado && !estado.pausado && !estado.encerrado;
 
+  // Vantagem vencida: passou da fase em que valia
+  if (r && estado.vantagem && r.fase > estado.vantagem.valeFase) {
+    estado.registros = estado.registros || [];
+    estado.registros.push("Vantagem " + estado.vantagem.id + " expirou sem uso");
+    estado.vantagem = null;
+    estado.destino = null;
+    salvarEstado();
+  }
+
   $("pts").textContent = estado.pontos + " pts";
   $("btnIniciar").hidden = iniciado;
 
@@ -441,7 +493,7 @@ function desenharPainel() {
     $("rodNome").textContent = r.nome;
     $("contador").textContent = `Rodada ${estado.i + 1} de ${RODADAS.length}` +
       (estado.pausado ? " · EM PAUSA" : "") + (estado.encerrado ? " · ENCERRADO" : "");
-    $("pubTxt").textContent = resumo(r);
+    $("pubTxt").textContent = r.tipo === "cartas" ? "Ela verá a escolha das cartas. Use o painel 'Cartas' abaixo." : resumo(r);
     const s = r.secreto || {};
     $("segredo").innerHTML = "";
     [["Instrução", s.instrucao], ["Material", s.material], ["Preparo", s.preparo],
@@ -460,7 +512,8 @@ function desenharPainel() {
   $("btnRevelar").disabled = !(ativo && r && r.revelacao);
   $("btnRegistrar").disabled = !ativo;
   $("btnVoltar").disabled = !(ativo && estado.i > 0);
-  $("btnAvancar").disabled = !(ativo && estado.i < RODADAS.length - 1);
+  const cartasPendentes = !!(r && r.tipo === "cartas" && estado.cx && estado.cx.i === estado.i && estado.cx.etapa !== "fim");
+  $("btnAvancar").disabled = !(ativo && estado.i < RODADAS.length - 1) || cartasPendentes;
   ["cDourada", "cVermelha", "cPreta"].forEach((id) => { $(id).disabled = !ativo; });
   montarMarcas(ativo ? r : null);
 
@@ -472,6 +525,10 @@ function desenharPainel() {
   $("btnPausar").disabled = !iniciado || estado.encerrado;
   $("btnEncerrar").disabled = estado.encerrado;
   $("ultCarta").textContent = estado.ultCarta ? "Última carta: " + estado.ultCarta : "";
+
+  desenharCx();
+  desenharVant();
+  atualizarHud();
 }
 
 // ---------- Envio para a tela dela ----------
@@ -495,7 +552,10 @@ async function enviarSom(nome) {
 }
 
 // Cenas marcadas como "auto" aparecem sozinhas; as demais esperam o MOSTRAR
-const telaDaRodada = (r) => (r && r.auto ? montarTela(r) : { tipo: "espera", texto: "" });
+const telaDaRodada = (r) => {
+  if (r && r.tipo === "cartas") return entrarCartas();
+  return r && r.auto ? montarTela(r) : { tipo: "espera", texto: "" };
+};
 
 // ---------- Botões do jogo ----------
 $("btnIniciar").addEventListener("click", async () => {
@@ -538,6 +598,515 @@ async function mudarRodada(delta) {
 }
 $("btnAvancar").addEventListener("click", () => mudarRodada(1));
 $("btnVoltar").addEventListener("click", () => mudarRodada(-1));
+
+// ======================================================
+// ---------- SISTEMA DE CARTAS (fim de cada fase) ----------
+// ======================================================
+const COR_NOME = { dourada: "Dourada", vermelha: "Vermelha", preta: "Preta" };
+const bancoDe = (cx) => (cx.cor === "dourada" ? BANCO_DOURADA : cx.cor === "vermelha" ? BANCO_VERMELHA : PRETA[cx.mod].itens);
+const chaveBanco = (cx) => (cx.cor === "preta" ? cx.mod : cx.cor);
+const limparMarca = () => { marcaSel = null; marcaCerta = null; };
+
+function sortear(banco, chave, excluir = []) {
+  if (!estado.usadas) estado.usadas = {};
+  let usadas = estado.usadas[chave] || [];
+  let livres = banco.map((_, i) => i).filter((i) => !usadas.includes(i) && !excluir.includes(i));
+  if (!livres.length) {
+    usadas = [];
+    livres = banco.map((_, i) => i).filter((i) => !excluir.includes(i));
+  }
+  if (!livres.length) livres = banco.map((_, i) => i);
+  const i = livres[Math.floor(Math.random() * livres.length)];
+  usadas.push(i);
+  estado.usadas[chave] = usadas;
+  return i;
+}
+
+function registrar(txt) {
+  if (!estado.registros) estado.registros = [];
+  const r = rodadaAtual();
+  estado.registros.push("F" + (r ? r.fase : "?") + " · " + txt);
+}
+function creditar(rot, p) {
+  estado.pontos += p;
+  estado.log.push({ i: estado.i, rot, p, nota: "", t: Date.now() });
+}
+
+// Salva, envia (se houver tela) e redesenha
+async function passo(tela) {
+  salvarEstado();
+  if (tela) await enviar(tela);
+  desenharPainel();
+}
+
+function novaCx() {
+  return {
+    i: estado.i, etapa: "escolha", desistiu: false, removidas: [], pulouVermelha: false,
+    cor: null, mod: null, item: null, sel: null, certa: null, travada: false, revelado: false, motivo: ""
+  };
+}
+function zerarEscolha(cx) {
+  cx.sel = null; cx.certa = null; cx.travada = false; cx.revelado = false; cx.motivo = "";
+  limparMarca();
+}
+
+function podePular(cx) {
+  if (cx.cor === "dourada") return BANCO_DOURADA.length > 1;
+  if (cx.cor === "vermelha") return !cx.pulouVermelha && BANCO_VERMELHA.length > 1;
+  return cx.mod === "decisao" || cx.mod === "leitura";
+}
+function opcoesAcao(cx) {
+  const o = ["ACEITAR"];
+  if (podePular(cx)) o.push("PULAR");
+  if (!cx.desistiu) o.push("DESISTIR");
+  return o;
+}
+
+// ----- Telas que ela vê -----
+function telaEscolha() {
+  const cx = estado.cx;
+  const r = rodadaAtual();
+  const disp = ["dourada", "vermelha", "preta"].filter((c) => !cx.removidas.includes(c));
+  return {
+    tipo: "cena", cor: null, cartas: disp,
+    rotulo: "Fim da fase " + r.fase,
+    titulo: "Escolha uma carta",
+    narrativa: cx.desistiu
+      ? "Uma carta ficou para trás. Escolha entre as que restam."
+      : "Três cartas, três caminhos. Diga em voz alta qual vai virar."
+  };
+}
+function telaIntroPreta() {
+  const cx = estado.cx;
+  const m = PRETA[cx.mod];
+  return { tipo: "cena", cor: "preta", rotulo: "Carta Preta", titulo: m.intro.titulo, narrativa: m.intro.narrativa };
+}
+function telaDesafio() {
+  const cx = estado.cx;
+  if (cx.cor === "preta") {
+    const it = PRETA[cx.mod].itens[cx.item];
+    if (cx.mod === "segredo") {
+      return { tipo: "pergunta", cor: "preta", letras: false, rotulo: "Carta Preta", titulo: it.titulo, narrativa: it.narrativa || null, texto: it.texto, opcoes: opcoesAcao(cx) };
+    }
+    if (cx.mod === "decisao") {
+      return { tipo: "pergunta", cor: "preta", rotulo: "Carta Preta · Decisão", titulo: it.titulo, narrativa: null, texto: it.texto, opcoes: it.opcoes };
+    }
+    return { tipo: "pergunta", cor: "preta", rotulo: "Carta Preta · Leitura", titulo: it.titulo, narrativa: null, texto: it.texto, opcoes: it.opcoes };
+  }
+  const it = bancoDe(cx)[cx.item];
+  return { tipo: "pergunta", cor: cx.cor, letras: false, rotulo: "Carta " + COR_NOME[cx.cor], titulo: it.titulo, narrativa: it.narrativa || null, texto: it.texto, opcoes: opcoesAcao(cx) };
+}
+function telaVantagem() {
+  return {
+    tipo: "pergunta", cor: "preta", rotulo: "Recompensa", titulo: "Escolha seu próximo poder",
+    narrativa: "Você teve coragem de revelar, escolher ou descobrir algo que normalmente ficaria escondido. Agora, transforme essa coragem em vantagem.",
+    texto: "",
+    opcoes: VANTAGENS.map((v) => v.nome + " · " + v.desc)
+  };
+}
+
+// ----- Ações -----
+function entrarCartas() {
+  if (!estado.cx || estado.cx.i !== estado.i) estado.cx = novaCx();
+  salvarEstado();
+  return estado.cx.etapa === "escolha" ? telaEscolha() : (estado.ultima || telaEscolha());
+}
+
+async function cxEscolher(cor) {
+  const cx = estado.cx;
+  zerarEscolha(cx);
+  cx.cor = cor;
+  if (cor === "preta") {
+    cx.mod = ["segredo", "decisao", "leitura"][Math.floor(Math.random() * 3)];
+    cx.item = null;
+    cx.etapa = "preta_intro";
+    return passo(telaIntroPreta());
+  }
+  cx.mod = null;
+  cx.item = sortear(bancoDe(cx), chaveBanco(cx));
+  cx.etapa = "desafio";
+  return passo(telaDesafio());
+}
+
+async function cxRevelarPreta() {
+  const cx = estado.cx;
+  cx.item = sortear(PRETA[cx.mod].itens, cx.mod);
+  if (cx.mod === "leitura") {
+    cx.etapa = "leitura_prep";
+    return passo(null);
+  }
+  cx.etapa = "desafio";
+  return passo(telaDesafio());
+}
+
+async function cxAceitou() {
+  estado.cx.etapa = "cumprindo";
+  return passo(null);
+}
+
+async function cxPular() {
+  const cx = estado.cx;
+  if (cx.cor === "vermelha") cx.pulouVermelha = true;
+  cx.item = sortear(bancoDe(cx), chaveBanco(cx), [cx.item]);
+  zerarEscolha(cx);
+  if (cx.mod === "leitura") {
+    cx.etapa = "leitura_prep";
+    return passo(telaIntroPreta());
+  }
+  cx.etapa = "desafio";
+  return passo(telaDesafio());
+}
+
+async function cxDesistir() {
+  if (!confirm("Registrar a desistência? Ela escolhe outra carta, e só tem UMA desistência por etapa." +
+    (estado.cx.cor === "preta" ? " Sem a vantagem da Carta Preta." : ""))) return;
+  const cx = estado.cx;
+  cx.desistiu = true;
+  cx.removidas.push(cx.cor);
+  registrar("Desistiu da Carta " + COR_NOME[cx.cor] + (cx.cor === "preta" ? " (sem vantagem)" : ""));
+  zerarEscolha(cx);
+  cx.cor = null; cx.mod = null; cx.item = null;
+  cx.etapa = "escolha";
+  return passo(telaEscolha());
+}
+
+async function cxDecisao(k) {
+  const cx = estado.cx;
+  cx.sel = k;
+  cx.etapa = "decisao_motivo";
+  marcaSel = k; marcaCerta = null;
+  await enviarMarca();
+  return passo(null);
+}
+async function cxMotivo() {
+  return passo({ tipo: "cena", cor: "preta", rotulo: "Carta Preta · Decisão", titulo: "Agora, conte por quê", narrativa: "Toda escolha tem um motivo. Qual foi o seu?" });
+}
+
+async function cxLeituraCerta(k) {
+  const cx = estado.cx;
+  const it = PRETA.leitura.itens[cx.item];
+  if (!confirm("Travar a resposta certa: " + "ABC"[k] + ") " + it.opcoes[k] + "? Depois de travada, não muda.")) return;
+  cx.certa = k;
+  cx.travada = true;
+  return passo(null);
+}
+async function cxLeituraTrocar() {
+  const cx = estado.cx;
+  cx.item = sortear(PRETA.leitura.itens, "leitura", [cx.item]);
+  return passo(null);
+}
+async function cxLeituraEnviar() {
+  const cx = estado.cx;
+  limparMarca();
+  cx.etapa = "leitura_jogo";
+  return passo(telaDesafio());
+}
+async function cxLeituraSel(k) {
+  const cx = estado.cx;
+  cx.sel = k;
+  marcaSel = k; marcaCerta = null;
+  await enviarMarca();
+  return passo(null);
+}
+async function cxLeituraRevelar() {
+  const cx = estado.cx;
+  cx.revelado = true;
+  marcaCerta = cx.certa;
+  await enviarMarca();
+  return passo(null);
+}
+
+async function cxConcluir() {
+  const cx = estado.cx;
+  if (cx.cor === "dourada" || cx.cor === "vermelha") {
+    const p = PONTOS_CARTAS[cx.cor];
+    creditar("Carta " + COR_NOME[cx.cor] + " concluída", p);
+    registrar("Carta " + COR_NOME[cx.cor] + " concluída (+" + p + ")");
+    cx.etapa = "fim";
+    limparMarca();
+    return passo({ tipo: "cena", cor: cx.cor, rotulo: "Carta " + COR_NOME[cx.cor], titulo: "Desafio cumprido", narrativa: "A noite anota tudo." });
+  }
+  if (cx.mod === "segredo") registrar("Segredo Nunca Revelado: concluído");
+  if (cx.mod === "decisao") {
+    registrar("Decisão Proibida (" + PRETA.decisao.itens[cx.item].titulo + "): escolheu " + "AB"[cx.sel] +
+      (cx.motivo ? " · motivo: " + cx.motivo : ""));
+  }
+  if (cx.mod === "leitura") {
+    registrar("Leitura de Pensamentos: ela escolheu " + "ABC"[cx.sel] + ", a certa era " + "ABC"[cx.certa] +
+      (cx.sel === cx.certa ? " (acertou)" : " (errou)"));
+  }
+  limparMarca();
+  const r = rodadaAtual();
+  if (r.fase >= FASES.length) {
+    cx.etapa = "fim";
+    return passo({ tipo: "cena", cor: "preta", rotulo: "Carta Preta", titulo: "Coragem registrada", narrativa: "Você foi até o fim. Não há mais nada a escolher esta noite." });
+  }
+  cx.etapa = "vantagem";
+  return passo(telaVantagem());
+}
+
+async function cxVantagem(id) {
+  const cx = estado.cx;
+  const v = VANTAGENS.find((x) => x.id === id);
+  const r = rodadaAtual();
+  estado.vantagem = { id, valeFase: r.fase + 1 };   // substitui qualquer outra: nunca acumula
+  estado.destino = null;
+  registrar("Vantagem escolhida: " + v.nome + " (vale na Fase " + (r.fase + 1) + ")");
+  cx.etapa = "fim";
+  limparMarca();
+  return passo({ tipo: "cena", cor: "preta", rotulo: "Poder guardado", titulo: v.nome, narrativa: "Vale para a próxima fase. Se não for usado até o fim dela, desaparece." });
+}
+
+// ----- Painel das cartas -----
+function desenharCx() {
+  const r = rodadaAtual();
+  const card = $("cartasCard");
+  const mostrar = !!(r && r.tipo === "cartas" && estado.i >= 0);
+  card.hidden = !mostrar;
+  if (!mostrar) return;
+
+  const cx = estado.cx && estado.cx.i === estado.i ? estado.cx : null;
+  const area = $("cxArea");
+  area.innerHTML = "";
+  const off = estado.pausado || estado.encerrado;
+  const info = (t) => { $("cxInfo").textContent = t; };
+  const btn = (txt, fn, cls = "", dis = false) => {
+    const b = document.createElement("button");
+    if (cls) b.className = cls;
+    b.textContent = txt;
+    b.disabled = off || dis;
+    b.addEventListener("click", fn);
+    area.appendChild(b);
+    return b;
+  };
+  const vis = $("cxVisto");
+  const sec = $("cxSecreto");
+  vis.hidden = true;
+  sec.hidden = true;
+  $("cxTitulo").textContent = "Cartas · fim da Fase " + r.fase;
+  $("cxRegistros").textContent = (estado.registros || []).slice(-10).join("\n") || "—";
+
+  if (!cx) { info("Use VOLTAR e AVANÇAR para reentrar nesta etapa."); return; }
+
+  const mostrarVisto = (t) => { vis.textContent = resumoTela(t); vis.hidden = false; };
+  const nota = (txt) => { if (txt) { sec.textContent = txt; sec.hidden = false; } };
+
+  if (cx.etapa === "escolha") {
+    info(cx.desistiu
+      ? "Ela já usou a desistência desta etapa. Só restam as cartas abaixo."
+      : "Ela escolhe uma carta em voz alta. Toque na que ela disser.");
+    ["dourada", "vermelha", "preta"].filter((c) => !cx.removidas.includes(c)).forEach((c) => {
+      const cls = c === "dourada" ? "dour" : c === "vermelha" ? "verm" : "pret";
+      const txt = COR_NOME[c].toUpperCase() + (c === "preta" ? " · sem pontos, rende uma vantagem" : " · +" + PONTOS_CARTAS[c] + " pontos");
+      btn(txt, () => cxEscolher(c), cls);
+    });
+    return;
+  }
+
+  if (cx.etapa === "preta_intro") {
+    info("Carta Preta: modalidade sorteada, " + PRETA[cx.mod].nome + ". Ela vê só a atmosfera por enquanto.");
+    btn("REVELAR O DESAFIO", cxRevelarPreta, "pret");
+    return;
+  }
+
+  if (cx.etapa === "desafio") {
+    mostrarVisto(telaDesafio());
+    const it = bancoDe(cx)[cx.item];
+    nota(it && it.nota);
+    if (cx.mod === "decisao") {
+      info("Ela escolhe A ou B em voz alta. Pode pular ou desistir antes de escolher.");
+      btn("Ela escolheu A", () => cxDecisao(0));
+      btn("Ela escolheu B", () => cxDecisao(1));
+    } else {
+      info("Ela vê o desafio e decide: aceitar, pular ou desistir.");
+      btn("ELA ACEITOU", cxAceitou);
+    }
+    if (podePular(cx)) btn("PULAR (sorteia outro)", cxPular, "sec");
+    if (!cx.desistiu) btn("DESISTIR", cxDesistir, "sec");
+    return;
+  }
+
+  if (cx.etapa === "cumprindo") {
+    mostrarVisto(telaDesafio());
+    const it = bancoDe(cx)[cx.item];
+    nota(it && it.nota);
+    info("Ela está cumprindo o desafio. Se ela quiser parar, use PAUSAR ou a palavra de segurança.");
+    const p = PONTOS_CARTAS[cx.cor];
+    btn("CONCLUÍDO" + (p ? " · +" + p + " pontos" : " · liberar a escolha da vantagem"), cxConcluir);
+    return;
+  }
+
+  if (cx.etapa === "decisao_motivo") {
+    mostrarVisto(telaDesafio());
+    info("Ela escolheu " + "AB"[cx.sel] + ". Peça o motivo, anote abaixo e conclua.");
+    btn("PEDIR O MOTIVO (mostra na tela dela)", cxMotivo, "sec");
+    const inp = document.createElement("input");
+    inp.id = "cxMotivo";
+    inp.placeholder = "Anote o motivo (opcional)";
+    inp.maxLength = 200;
+    inp.style.marginTop = "8px";
+    inp.value = cx.motivo || "";
+    inp.addEventListener("input", () => { cx.motivo = inp.value.trim(); salvarEstado(); });
+    area.appendChild(inp);
+    btn("CONCLUÍDO · liberar a escolha da vantagem", cxConcluir);
+    return;
+  }
+
+  if (cx.etapa === "leitura_prep") {
+    const it = PRETA.leitura.itens[cx.item];
+    sec.textContent = it.titulo + "\n" + it.texto + "\n" + it.opcoes.map((o, k) => "ABC"[k] + ") " + o).join("\n");
+    sec.style.whiteSpace = "pre-line";
+    sec.hidden = false;
+    if (!cx.travada) {
+      info("Registre a SUA resposta certa antes de mostrar a ela. Depois de travada, não muda.");
+      it.opcoes.forEach((o, k) => btn("A certa é " + "ABC"[k] + ") " + o, () => cxLeituraCerta(k)));
+      btn("Trocar de pergunta", cxLeituraTrocar, "sec");
+    } else {
+      info("Resposta travada: " + "ABC"[cx.certa] + ". Agora pode enviar à jogadora.");
+      btn("ENVIAR À JOGADORA", cxLeituraEnviar, "pret");
+    }
+    return;
+  }
+
+  if (cx.etapa === "leitura_jogo") {
+    mostrarVisto(telaDesafio());
+    const it = PRETA.leitura.itens[cx.item];
+    info("Ela responde em voz alta. Marque a escolha dela e revele o resultado.");
+    it.opcoes.forEach((o, k) => btn("Ela escolheu " + "ABC"[k], () => cxLeituraSel(k), "", cx.revelado));
+    btn("REVELAR RESULTADO", cxLeituraRevelar, "pret", cx.sel == null || cx.revelado);
+    if (cx.revelado) {
+      btn("CONCLUÍDO · liberar a escolha da vantagem", cxConcluir);
+    } else if (cx.sel == null) {
+      if (podePular(cx)) btn("PULAR (outra pergunta)", cxPular, "sec");
+      if (!cx.desistiu) btn("DESISTIR", cxDesistir, "sec");
+    }
+    return;
+  }
+
+  if (cx.etapa === "vantagem") {
+    mostrarVisto(telaVantagem());
+    info("Ela escolhe exatamente UM poder, em voz alta.");
+    VANTAGENS.forEach((v) => btn("Ela escolheu: " + v.nome, () => cxVantagem(v.id), "pret"));
+    return;
+  }
+
+  // fim
+  info("Etapa de cartas concluída. Toque em AVANÇAR.");
+}
+
+// ======================================================
+// ---------- VANTAGENS DA CARTA PRETA ----------
+// ======================================================
+function desenharVant() {
+  const r = rodadaAtual();
+  const v = estado.vantagem;
+  const card = $("vantCard");
+  const ativo = !!(v && r && estado.i >= 0 && r.fase === v.valeFase && r.tipo !== "cartas");
+  card.hidden = !ativo;
+  if (!ativo) return;
+
+  const def = VANTAGENS.find((x) => x.id === v.id);
+  $("vantInfo").textContent = def.nome + ": " + def.desc + ". Vale só na Fase " + v.valeFase + " e não acumula.";
+  const area = $("vantAcoes");
+  area.innerHTML = "";
+  const off = estado.pausado || estado.encerrado;
+  const btn = (txt, fn, cls = "", dis = false) => {
+    const b = document.createElement("button");
+    if (cls) b.className = cls;
+    b.textContent = txt;
+    b.disabled = off || dis;
+    b.addEventListener("click", fn);
+    area.appendChild(b);
+  };
+
+  if (v.id === "progresso") {
+    const d = document.createElement("div");
+    d.className = "dica";
+    d.textContent = "Ativa: a pontuação aparece no canto da tela dela durante esta fase.";
+    area.appendChild(d);
+  }
+
+  if (v.id === "futuro") {
+    const futuras = [];
+    RODADAS.forEach((x, k) => { if (k > estado.i && x.fase === r.fase && x.tipo === "pergunta" && x.titulo) futuras.push(k); });
+    if (!futuras.length) {
+      const d = document.createElement("div");
+      d.className = "dica";
+      d.textContent = "Não há desafios à frente nesta fase para espiar.";
+      area.appendChild(d);
+    }
+    futuras.forEach((k) => btn("Mostrar à jogadora: " + RODADAS[k].titulo, () => usarFuturo(k)));
+  }
+
+  if (v.id === "inversao") {
+    btn("USAR NESTA PERGUNTA (ele responde)", usarInversao, "", !(r.tipo === "pergunta" && r.opcoes));
+  }
+
+  if (v.id === "destino") {
+    if (estado.destino && estado.destino.i === estado.i) {
+      const alt = RODADAS[estado.i].alt;
+      const nomes = [r.titulo || r.nome, alt ? (alt.titulo || alt.nome) : "?"];
+      nomes.forEach((n, k) => btn("Ela escolheu: " + n, () => escolherDestino(k)));
+    } else {
+      btn("USAR: ela escolhe entre dois desafios", usarDestino, "", !RODADAS[estado.i].alt || !!(estado.alts && estado.alts[estado.i]));
+      if (!RODADAS[estado.i].alt) {
+        const d = document.createElement("div");
+        d.className = "dica";
+        d.textContent = "Esta rodada não tem desafio alternativo. Vá até uma rodada que tenha.";
+        area.appendChild(d);
+      }
+    }
+  }
+}
+
+async function usarFuturo(k) {
+  const alvo = RODADAS[k];
+  estado.vantagem = null;
+  registrar("Usou Visão do Futuro: " + alvo.titulo);
+  return passo({ tipo: "cena", cor: "preta", rotulo: "Visão do Futuro", titulo: alvo.titulo, narrativa: alvo.narrativa || "Algo está por vir...", texto: "Mais adiante, isto espera por você." });
+}
+
+async function usarInversao() {
+  const r = rodadaAtual();
+  estado.vantagem = null;
+  registrar("Usou Inversão de Papéis na pergunta: " + r.nome);
+  limparMarca();
+  return passo({ ...montarTela(r), cor: "preta", rotulo: "Inversão de papéis", narrativa: "Desta vez, quem responde é ele." });
+}
+
+async function usarDestino() {
+  const r = rodadaAtual();
+  const alt = RODADAS[estado.i].alt;
+  if (!alt) return;
+  estado.destino = { i: estado.i };
+  limparMarca();
+  return passo({
+    tipo: "pergunta", cor: "preta", rotulo: "Escolha do Destino", titulo: "Duas portas",
+    narrativa: "Seu poder se revela: escolha o desafio que vai enfrentar.",
+    texto: "", opcoes: [r.titulo || r.nome, alt.titulo || alt.nome]
+  });
+}
+
+async function escolherDestino(k) {
+  if (!estado.alts) estado.alts = {};
+  if (k === 1) estado.alts[estado.i] = true;
+  estado.destino = null;
+  estado.vantagem = null;
+  registrar("Usou Escolha do Destino: optou pela " + (k === 1 ? "alternativa" : "original"));
+  return passo({ tipo: "espera", texto: "" });
+}
+
+// Visão de Progresso: mostra a pontuação a ela durante a fase seguinte
+let hudEnviado = "";
+function atualizarHud() {
+  if (!codigo) return;
+  const r = rodadaAtual();
+  const on = !!(estado.vantagem && estado.vantagem.id === "progresso" && r && r.fase === estado.vantagem.valeFase);
+  const val = on ? String(estado.pontos) : "";
+  if (val === hudEnviado) return;
+  hudEnviado = val;
+  set(ref(db, `sessions/${codigo}/hud`), on ? { pts: estado.pontos, t: agora() } : null).catch((e) => console.warn(e));
+}
 
 // ---------- Registrar resposta ----------
 const RESULTADOS = [
