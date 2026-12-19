@@ -9,9 +9,6 @@
 <meta name="apple-mobile-web-app-title" content="Quiz">
 <meta name="theme-color" content="#000000">
 <title>Quiz</title>
-  /* ---------- Perguntas ---------- */
-  .texto { white-space: pre-line; }
-  body[data-tela="pergunta"] .texto { font-size: calc(var(--u) * 6); line-height: 1.4; }
 <style>
   * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   [hidden] { display: none !important; }
@@ -65,10 +62,69 @@
   .texto {
     font-size: calc(var(--u) * 9); line-height: 1.25; color: #d4af37;
     opacity: 0; transition: opacity .8s ease; overflow-wrap: anywhere;
+    white-space: pre-line;
   }
   .texto.aparece { opacity: 1; }
   body[data-tela="preto"] .texto { opacity: 0 !important; }
   body[data-tela="espera"] .texto { color: #8a6f2a; font-size: calc(var(--u) * 6); }
+
+  /* ---------- Perguntas ---------- */
+  .perg {
+    display: none; width: 100%;
+    flex-direction: column; align-items: center;
+    gap: calc(var(--u) * 3 * var(--f, 1));
+  }
+  body[data-tela="pergunta"] .perg { display: flex; }
+  body[data-tela="pergunta"] .texto { display: none; }
+  body[data-tela="pergunta"] .olho {
+    background: radial-gradient(ellipse at center, #25091210 0%, #1c0710 0%, #000 72%);
+  }
+
+  .perg .rot {
+    font-size: calc(var(--u) * 3 * var(--f, 1)); letter-spacing: .38em;
+    text-transform: uppercase; color: #b8942f;
+    opacity: 0; animation: entra .8s ease forwards;
+  }
+  .perg .filete {
+    width: calc(var(--u) * 22); height: 1px;
+    background: linear-gradient(90deg, transparent, #d4af37, transparent);
+    opacity: 0; animation: entra .8s ease .15s forwards;
+  }
+  .perg .q {
+    font-size: calc(var(--u) * 6 * var(--f, 1)); line-height: 1.25;
+    color: #f4ede4; overflow-wrap: anywhere;
+    text-shadow: 0 0 calc(var(--u) * 3) rgba(212, 175, 55, .25);
+    opacity: 0; animation: entra .9s ease .3s forwards;
+  }
+  .perg .ops {
+    width: 100%; display: flex; flex-direction: column;
+    gap: calc(var(--u) * 2 * var(--f, 1)); margin-top: calc(var(--u) * 1 * var(--f, 1));
+  }
+  .perg .op {
+    display: flex; align-items: center; text-align: left;
+    gap: calc(var(--u) * 3 * var(--f, 1));
+    padding: calc(var(--u) * 2 * var(--f, 1)) calc(var(--u) * 3 * var(--f, 1));
+    border: 1px solid rgba(212, 175, 55, .55);
+    border-radius: calc(var(--u) * 2);
+    background: linear-gradient(90deg, rgba(107, 29, 46, .7), rgba(26, 10, 16, .65));
+    box-shadow: 0 0 calc(var(--u) * 3) rgba(163, 24, 47, .25);
+    opacity: 0; transform: translateY(calc(var(--u) * 2));
+    animation: sobe .7s ease forwards;
+    animation-delay: calc(1.1s + var(--i) * .4s);
+  }
+  .perg .op .l {
+    flex: none;
+    width: calc(var(--u) * 6.5 * var(--f, 1)); height: calc(var(--u) * 6.5 * var(--f, 1));
+    border: 1.5px solid #d4af37; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: #d4af37; font-size: calc(var(--u) * 3.6 * var(--f, 1));
+  }
+  .perg .op .t {
+    font-size: calc(var(--u) * 4.4 * var(--f, 1)); line-height: 1.2;
+    color: #f4ede4; overflow-wrap: anywhere;
+  }
+  @keyframes entra { to { opacity: 1; } }
+  @keyframes sobe { to { opacity: 1; transform: none; } }
 
   /* ---------- Modo suspense ---------- */
   body[data-tela="misterio"] .texto {
@@ -78,8 +134,9 @@
   }
   body[data-tela="contagem"] .texto { font-size: calc(var(--u) * 30); color: #d4af37; transition: none; }
 
-   /* ---------- Segurança e conforto ---------- */
+  /* ---------- Segurança e conforto ---------- */
   body[data-tela="tirar"] { background: #f4ede4; }
+  body[data-tela="tirar"] .olho { background: #f4ede4; }
   body[data-tela="tirar"] .texto { color: #3a0d18; font-size: calc(var(--u) * 8); font-style: normal; text-shadow: none; transition: opacity .3s ease; }
   body[data-tela="bemestar"] .texto { color: #f4ede4; font-size: calc(var(--u) * 8); font-style: normal; }
 
@@ -171,6 +228,7 @@ let codigo = (params.get("s") || (recente ? localStorage.getItem("entrenos_codig
 const MOLDE = `
   <div class="stage">
     <div class="texto"></div>
+    <div class="perg"></div>
     <div class="calib">
       <div class="moldura"></div>
       <div class="cruz"></div>
@@ -252,6 +310,65 @@ try {
   if (salvo) aplicarCalib(salvo);
 } catch (e) { /* ignora */ }
 
+// ---------- Perguntas (layout com opções) ----------
+function ajustarPergunta() {
+  const p = document.querySelector(".olho.esq .perg");
+  const st = document.querySelector(".olho.esq .stage");
+  if (!p || !st || document.body.dataset.tela !== "pergunta") return;
+  const todos = document.querySelectorAll(".perg");
+  let f = 1;
+  todos.forEach((x) => x.style.setProperty("--f", f));
+  while (f > 0.5 && p.offsetHeight > st.clientHeight * 0.88) {
+    f = Math.round((f - 0.05) * 100) / 100;
+    todos.forEach((x) => x.style.setProperty("--f", f));
+  }
+}
+window.addEventListener("resize", ajustarPergunta);
+
+function montarPergunta(v) {
+  const ops = Array.isArray(v.opcoes) ? v.opcoes : Object.values(v.opcoes || {});
+  document.querySelectorAll(".perg").forEach((p) => {
+    p.replaceChildren();
+    p.style.setProperty("--f", 1);
+
+    if (v.rotulo) {
+      const r = document.createElement("div");
+      r.className = "rot";
+      r.textContent = v.rotulo;
+      p.appendChild(r);
+    }
+    const fil = document.createElement("div");
+    fil.className = "filete";
+    p.appendChild(fil);
+
+    const q = document.createElement("div");
+    q.className = "q";
+    q.textContent = v.texto || "";
+    p.appendChild(q);
+
+    if (ops.length) {
+      const box = document.createElement("div");
+      box.className = "ops";
+      ops.forEach((txt, k) => {
+        const o = document.createElement("div");
+        o.className = "op";
+        o.style.setProperty("--i", k);
+        const l = document.createElement("div");
+        l.className = "l";
+        l.textContent = "ABCDE"[k] || String(k + 1);
+        const t = document.createElement("div");
+        t.className = "t";
+        t.textContent = txt;
+        o.appendChild(l);
+        o.appendChild(t);
+        box.appendChild(o);
+      });
+      p.appendChild(box);
+    }
+  });
+  requestAnimationFrame(ajustarPergunta);
+}
+
 // ---------- Desenho da tela ----------
 let timerContagem = null;
 
@@ -260,6 +377,12 @@ function render(v) {
   document.body.dataset.tela = v.tipo || "";
   document.body.dataset.cor = v.cor || "";
   const els = document.querySelectorAll(".texto");
+
+  if (v.tipo === "pergunta") {
+    els.forEach((el) => { el.textContent = ""; el.classList.remove("aparece"); });
+    montarPergunta(v);
+    return;
+  }
 
   if (v.tipo === "contagem") {
     let ultimo = null;
