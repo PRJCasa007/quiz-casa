@@ -244,6 +244,46 @@ export const RODADAS = [
     tempo: "1 min"
   }),
 
+  cena({
+    fase: 1, nome: "As Cartas: apresentação",
+    rotulo: "Um novo elemento", titulo: "As Cartas",
+    narrativa: "Ao fim de cada fase, o jogo te oferece três cartas. Você escolhe uma, só uma, e quem decide é você. Cada carta guarda um tipo de desafio e uma recompensa diferente. Nada é obrigatório: você pode pular ou desistir, sem nenhuma punição.",
+    instrucao: "Deixe ela ler (ou leia em voz baixa) e toque em AVANÇAR: vêm as explicações de cada carta.",
+    tempo: "1 min"
+  }),
+
+  cena({
+    fase: 1, nome: "As Cartas: Dourada",
+    rotulo: "Carta 1 de 3", titulo: "A Dourada, Conexão",
+    narrativa: "Um desafio só de olhar, voz e proximidade, sem nenhum toque. Você sorteia, pode aceitar ou pular (e outro desafio surge). Recompensa: +15 pontos.",
+    instrucao: "Leia em voz baixa se ela precisar. Toque em AVANÇAR.",
+    tempo: "30 s"
+  }),
+
+  cena({
+    fase: 1, nome: "As Cartas: Vermelha",
+    rotulo: "Carta 2 de 3", titulo: "A Vermelha, Provocação",
+    narrativa: "Mais ousada: um desafio que esquenta o clima. Você pode pular uma única vez, e o desafio seguinte já vale. Recompensa: +30 pontos, o dobro da Dourada.",
+    instrucao: "Avise antes de qualquer aproximação ou toque. Toque em AVANÇAR.",
+    tempo: "30 s"
+  }),
+
+  cena({
+    fase: 1, nome: "As Cartas: Preta",
+    rotulo: "Carta 3 de 3", titulo: "A Preta, Lado Proibido",
+    narrativa: "Não dá pontos, e sim algo melhor: um segredo, uma decisão proibida ou a leitura dos seus pensamentos. Ao concluir, você escolhe UMA vantagem estratégica para a próxima fase: ver o futuro, inverter papéis, escolher o destino ou ver seu progresso. Ela vale só na fase seguinte e não acumula.",
+    instrucao: "Toque em AVANÇAR: ela escolhe uma carta em voz alta.",
+    tempo: "45 s"
+  }),
+
+  cena({
+    fase: 1, nome: "As Cartas: seu direito",
+    rotulo: "Antes de escolher", titulo: "A escolha é sua",
+    narrativa: "Você pode desistir da carta escolhida, uma vez por rodada. A carta some e você escolhe entre as outras duas. Desistir da Preta não dá vantagem. Pausar, a palavra de segurança e o direito de dizer não continuam sempre valendo. Agora escolha.",
+    instrucao: "Toque em AVANÇAR: aparecem as três cartas para ela escolher.",
+    tempo: "30 s"
+  }),
+
   cartasRodada(1),
 
   cena({
