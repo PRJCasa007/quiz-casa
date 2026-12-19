@@ -57,7 +57,8 @@
   .caixaPub {
     background: #000; border: 1px solid #8a6f2a; border-radius: 10px;
     padding: 12px; margin: 8px 0; font-family: Georgia, serif;
-    color: #d4af37; font-size: 18px; min-height: 50px;
+    color: #d4af37; font-size: 16px; min-height: 50px;
+    white-space: pre-line; line-height: 1.4;
   }
   .rot { font-size: 11px; opacity: .6; text-transform: uppercase; letter-spacing: 1px; margin-top: 10px; }
   .segredo {
@@ -74,6 +75,7 @@
   #cPreta { background: #000; border-color: #f4ede4; }
   .sub { margin-top: 10px; padding: 10px; border: 1px solid #5a1a2b; border-radius: 10px; }
   .sub button { margin-top: 6px; text-align: left; }
+  #marcaArea .linha button { text-align: center; padding: 12px 4px; }
   #ultCarta { font-size: 12px; opacity: .7; margin-top: 8px; }
 
   /* ---------- Modo suspense ---------- */
@@ -152,6 +154,16 @@
   <button id="btnIniciar">INICIAR</button>
 
   <button id="btnMostrar" disabled>MOSTRAR À PARTICIPANTE</button>
+
+  <div class="sub" id="marcaArea" hidden>
+    <div class="rot" style="margin-top:0">Marcar na tela dela</div>
+    <div class="dica">Ela escolheu:</div>
+    <div class="linha" id="marcaSel"></div>
+    <div class="dica" style="margin-top:8px">Revelar a certa:</div>
+    <div class="linha" id="marcaCerta"></div>
+    <button class="sec" id="marcaLimpar">Limpar marcas</button>
+  </div>
+
   <button id="btnRevelar" disabled>REVELAR SURPRESA</button>
   <label class="chk"><input type="checkbox" id="somRevelar" checked>Tocar som ao revelar</label>
   <button id="btnRegistrar" disabled>REGISTRAR RESPOSTA</button>
@@ -241,7 +253,7 @@
     <div class="dica">Negativo sobe, positivo desce.</div>
 
     <button class="sec" id="resetCalib">Restaurar padrão</button>
-    <button class="sec" data-tipo="espera" data-texto="">Sair da calibração (tela escura)</button>
+    <button class="sec" data-tipo="espera" data-texto="">Sair da calibração (tela de espera)</button>
 
     <h2 style="margin-top:20px">Testes de envio</h2>
     <button class="sec" data-tipo="texto" data-texto="Olá">Enviar "Olá"</button>
@@ -342,6 +354,73 @@ function carregarEstado() {
 
 const rodadaAtual = () => (estado.i >= 0 ? RODADAS[estado.i] : null);
 
+// Monta o que vai para a tela dela (só o conteúdo público)
+const montarTela = (r) => ({
+  tipo: r.tipo || "texto",
+  texto: r.publico || "",
+  rotulo: r.rotulo || null,
+  titulo: r.titulo || null,
+  narrativa: r.narrativa || null,
+  opcoes: r.opcoes || null,
+  pts: r.pts || null,
+  cta: r.cta || null,
+  letras: r.letras === false ? false : null
+});
+
+// Resumo do que ela verá (para o seu painel)
+function resumo(r) {
+  const p = [];
+  if (r.rotulo) p.push("[" + r.rotulo + "]");
+  if (r.titulo) p.push(r.titulo.toUpperCase());
+  if (r.pts) p.push(r.pts);
+  if (r.narrativa) p.push(r.narrativa);
+  if (r.publico) p.push(r.publico);
+  if (r.opcoes) r.opcoes.forEach((o, k) => p.push((r.letras === false ? "• " : "ABCDE"[k] + ") ") + o));
+  if (r.cta) p.push("› " + r.cta);
+  return p.join("\n") || "(sem texto)";
+}
+
+const temConteudo = (r) => !!(r && (r.publico || r.titulo || r.narrativa || r.opcoes));
+
+// ---------- Marcações na tela dela ----------
+let marcaSel = null;
+let marcaCerta = null;
+
+async function enviarMarca() {
+  try {
+    await set(ref(db, `sessions/${codigo}/marca`), { sel: marcaSel, certa: marcaCerta, t: agora() });
+    const nome = (k) => (k == null ? "—" : "ABCDE"[k]);
+    $("status").textContent = `Marcado: ela escolheu ${nome(marcaSel)} · certa ${nome(marcaCerta)}`;
+  } catch (e) {
+    $("status").textContent = "Erro ao marcar: " + e.message;
+  }
+}
+
+function montarMarcas(r) {
+  const area = $("marcaArea");
+  if (!r || !r.opcoes || !r.opcoes.length) { area.hidden = true; return; }
+  area.hidden = false;
+  ["marcaSel", "marcaCerta"].forEach((id) => {
+    const box = $(id);
+    box.innerHTML = "";
+    r.opcoes.forEach((txt, k) => {
+      const b = document.createElement("button");
+      b.className = "sec";
+      b.textContent = r.letras === false ? txt : "ABCDE"[k];
+      b.addEventListener("click", () => {
+        if (id === "marcaSel") marcaSel = k; else marcaCerta = k;
+        enviarMarca();
+      });
+      box.appendChild(b);
+    });
+  });
+}
+$("marcaLimpar").addEventListener("click", () => {
+  marcaSel = null;
+  marcaCerta = null;
+  enviarMarca();
+});
+
 function desenharPainel() {
   const r = rodadaAtual();
   const iniciado = estado.i >= 0;
@@ -362,8 +441,8 @@ function desenharPainel() {
     $("rodNome").textContent = r.nome;
     $("contador").textContent = `Rodada ${estado.i + 1} de ${RODADAS.length}` +
       (estado.pausado ? " · EM PAUSA" : "") + (estado.encerrado ? " · ENCERRADO" : "");
-    $("pubTxt").textContent = (r.publico || "(sem texto)") +
-      (r.opcoes ? "  —  " + r.opcoes.map((o, k) => "ABCDE"[k] + ") " + o).join("   ") : "");    const s = r.secreto || {};
+    $("pubTxt").textContent = resumo(r);
+    const s = r.secreto || {};
     $("segredo").innerHTML = "";
     [["Instrução", s.instrucao], ["Material", s.material], ["Preparo", s.preparo],
      ["Tempo", s.tempo], ["Observações", s.obs]].forEach(([t, v]) => {
@@ -377,12 +456,13 @@ function desenharPainel() {
     });
   }
 
-  $("btnMostrar").disabled = !(ativo && r && r.publico);
+  $("btnMostrar").disabled = !(ativo && temConteudo(r));
   $("btnRevelar").disabled = !(ativo && r && r.revelacao);
   $("btnRegistrar").disabled = !ativo;
   $("btnVoltar").disabled = !(ativo && estado.i > 0);
   $("btnAvancar").disabled = !(ativo && estado.i < RODADAS.length - 1);
   ["cDourada", "cVermelha", "cPreta"].forEach((id) => { $(id).disabled = !ativo; });
+  montarMarcas(ativo ? r : null);
 
   // Modo suspense: desativado durante a pausa e depois de encerrar
   const bloqueado = estado.pausado || estado.encerrado;
@@ -414,18 +494,26 @@ async function enviarSom(nome) {
   }
 }
 
+// Cenas marcadas como "auto" aparecem sozinhas; as demais esperam o MOSTRAR
+const telaDaRodada = (r) => (r && r.auto ? montarTela(r) : { tipo: "espera", texto: "" });
+
 // ---------- Botões do jogo ----------
 $("btnIniciar").addEventListener("click", async () => {
   estado = novoEstado();
   estado.i = 0;
+  marcaSel = null;
+  marcaCerta = null;
   salvarEstado();
-  await enviar({ tipo: "espera", texto: "" });
+  await enviar(telaDaRodada(rodadaAtual()));
   desenharPainel();
 });
 
-$("btnMostrar").addEventListener("click", () => {
+$("btnMostrar").addEventListener("click", async () => {
   const r = rodadaAtual();
-    if (r) enviar({ tipo: r.tipo || "texto", texto: r.publico, opcoes: r.opcoes || null, rotulo: r.rotulo || null });
+  if (!r) return;
+  marcaSel = null;
+  marcaCerta = null;
+  await enviar(montarTela(r));
 });
 
 $("btnRevelar").addEventListener("click", async () => {
@@ -440,10 +528,12 @@ async function mudarRodada(delta) {
   const novo = estado.i + delta;
   if (novo < 0 || novo >= RODADAS.length) return;
   estado.i = novo;
+  marcaSel = null;
+  marcaCerta = null;
   salvarEstado();
   $("areaResp").hidden = true;
   $("areaCartas").hidden = true;
-  await enviar({ tipo: "espera", texto: "" });
+  await enviar(telaDaRodada(rodadaAtual()));
   desenharPainel();
 }
 $("btnAvancar").addEventListener("click", () => mudarRodada(1));
@@ -591,6 +681,8 @@ $("btnEncerrar").addEventListener("click", async () => {
 $("zerar").addEventListener("click", async () => {
   if (!confirm("Zerar o jogo? Pontuação e histórico serão apagados.")) return;
   estado = novoEstado();
+  marcaSel = null;
+  marcaCerta = null;
   salvarEstado();
   await enviar({ tipo: "espera", texto: "" }, false);
   desenharPainel();
