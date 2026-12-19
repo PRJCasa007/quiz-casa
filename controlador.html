@@ -362,8 +362,8 @@ function desenharPainel() {
     $("rodNome").textContent = r.nome;
     $("contador").textContent = `Rodada ${estado.i + 1} de ${RODADAS.length}` +
       (estado.pausado ? " · EM PAUSA" : "") + (estado.encerrado ? " · ENCERRADO" : "");
-    $("pubTxt").textContent = r.publico || "(sem texto)";
-    const s = r.secreto || {};
+    $("pubTxt").textContent = (r.publico || "(sem texto)") +
+      (r.opcoes ? "  —  " + r.opcoes.map((o, k) => "ABCDE"[k] + ") " + o).join("   ") : "");    const s = r.secreto || {};
     $("segredo").innerHTML = "";
     [["Instrução", s.instrucao], ["Material", s.material], ["Preparo", s.preparo],
      ["Tempo", s.tempo], ["Observações", s.obs]].forEach(([t, v]) => {
@@ -425,7 +425,7 @@ $("btnIniciar").addEventListener("click", async () => {
 
 $("btnMostrar").addEventListener("click", () => {
   const r = rodadaAtual();
-  if (r) enviar({ tipo: r.tipo || "texto", texto: r.publico });;
+    if (r) enviar({ tipo: r.tipo || "texto", texto: r.publico, opcoes: r.opcoes || null, rotulo: r.rotulo || null });
 });
 
 $("btnRevelar").addEventListener("click", async () => {
