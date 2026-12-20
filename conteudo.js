@@ -277,6 +277,14 @@ export const RODADAS = [
   }),
 
   cena({
+    fase: 1, nome: "As Cartas: vantagens",
+    rotulo: "A recompensa da Preta", titulo: "Três vantagens",
+    narrativa: "Ao concluir a Preta, você escolhe UMA destas vantagens. INVERSÃO DE PAPÉIS: em uma pergunta da próxima fase, quem responde é ele, no seu lugar. VISÃO DO FUTURO: você espia um desafio que ainda vai vir, antes de chegar a hora. VISÃO DE PROGRESSO: durante a próxima fase, você pode ver sua pontuação na tela. Só vale na fase seguinte, não se acumula e, se não for usada, desaparece.",
+    instrucao: "Toque em AVANÇAR.",
+    tempo: "45 s"
+  }),
+
+  cena({
     fase: 1, nome: "As Cartas: seu direito",
     rotulo: "Antes de escolher", titulo: "A escolha é sua",
     narrativa: "Você escolhe uma carta, e só você decide qual. Se depois de escolher mudar de ideia, pode desistir uma vez, e a carta sai do jogo; então escolha entre as outras duas. Desistir da Preta significa abrir mão da vantagem. Pausar, a palavra de segurança e o seu direito de dizer não valem o tempo todo, sem nenhuma consequência. Quando estiver pronta, diga qual carta você escolhe.",
@@ -405,9 +413,8 @@ export const PRETA = {
 
 // Vantagens da Carta Preta (uma por etapa, valem só na fase seguinte)
 export const VANTAGENS = [
+  { id: "inversao", nome: "Inversão de Papéis", desc: "ele responde no seu lugar a uma pergunta da próxima fase" },
   { id: "futuro", nome: "Visão do Futuro", desc: "espie um desafio da próxima fase" },
-  { id: "inversao", nome: "Inversão de Papéis", desc: "ele responde a uma pergunta no seu lugar" },
-  { id: "destino", nome: "Escolha do Destino", desc: "decida entre dois desafios da próxima fase" },
   { id: "progresso", nome: "Visão de Progresso", desc: "veja sua pontuação durante a próxima fase" }
 ];
 
