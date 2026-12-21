@@ -680,7 +680,8 @@ async function conectar(c) {
     escutas.push(onValue(ref(db, `sessions/${c}/hud`), (snap) => {
       const v = snap.val();
       document.querySelectorAll(".hud").forEach((h) => {
-        if (v && v.pts != null) { h.textContent = "★ " + v.pts; h.classList.add("on"); }
+        if (v && v.txt) { h.textContent = v.txt; h.classList.add("on"); }
+        else if (v && v.pts != null) { h.textContent = "★ " + v.pts; h.classList.add("on"); }
         else { h.textContent = ""; h.classList.remove("on"); }
       });
     }));
