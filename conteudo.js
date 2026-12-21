@@ -22,8 +22,8 @@ export const FASES = [
     narrativa: "Antes de elevarmos a temperatura, preciso descobrir o quanto você realmente me conhece. Preferências, curiosidades, memórias que só nós dois guardamos. Afinal, algumas descobertas podem ser surpreendentes..."
   },
   {
-    n: 2, nome: "Mistério", rotulo: "Fase 2",
-    narrativa: "Agora a curiosidade muda de lado: você deixa de saber e começa a descobrir. Objetos, escolhas às cegas, surpresas que só se entendem com o toque. Confie em mim. E não espie."
+    n: 2, nome: "A Escalada do Desejo", rotulo: "Fase 2",
+    narrativa: "Bem-vinda à Fase 2. Agora é hora de baixar a guarda e explorar o que realmente desperta seus sentidos. Cada escolha a partir daqui vai revelar uma faceta mais íntima do que você deseja viver esta noite. Responda com sinceridade... o jogo está prestando atenção em cada detalhe."
   },
   {
     n: 3, nome: "Conexão", rotulo: "Fase 3",
@@ -76,6 +76,20 @@ const pergunta = (num, titulo, narrativa, texto, opcoes, certa, obs = "") => ({
 });
 
 // Etapa de cartas no fim de cada fase (o fluxo é controlado pelo painel)
+// Perguntas de perfil (Fase 2): A soma ponto oculto para a Rainha, B para a Submissa. A 9 não pontua.
+const perfilPergunta = (num, titulo, narrativa, texto, opcoes, pontua = true) => ({
+  fase: 2, nome: num + ". " + titulo, tipo: "pergunta", perfil: true, pontua, numPerfil: num,
+  rotulo: "Pergunta " + num + " de 9",
+  titulo, narrativa, publico: texto, opcoes, revelacao: "",
+  secreto: {
+    instrucao: "Toque em MOSTRAR. Ela responde em voz alta: toque em 'Ela escolheu A' ou 'B' no painel Perfil. A pontuação é oculta, não aparece para ela." + (pontua ? "" : " Esta pergunta é só narrativa: não pontua."),
+    material: "Nenhum",
+    preparo: pontua ? "A = Rainha · B = Submissa" : "Fechamento narrativo: não pontua. A escolha fica registrada para as próximas fases.",
+    tempo: "1 min",
+    obs: "Não há resposta certa. Sem pontos para ela."
+  }
+});
+
 const cartasRodada = (n) => ({
   fase: n, nome: "Escolha das cartas", tipo: "cartas",
   publico: "", revelacao: "",
@@ -303,8 +317,128 @@ export const RODADAS = [
     preparo: "Se ela já estiver mais alta do que o planejado, só água.",
     tempo: "3 min",
     obs: "No máximo duas doses pequenas na fase."
+  }),
+
+  // ---------- Fase 2: A Escalada do Desejo ----------
+  introFase(2),
+
+  perfilPergunta(1, "O Cenário do Desejo",
+    "Toda noite inesquecível começa com um lugar. Feche os olhos, o que eles já estão vendo?",
+    "Se você pudesse escolher o cenário para um encontro inesquecível, qual seria a sua escolha?",
+    [
+      "Um restaurante sofisticado, com jantar à luz de velas, um bom vinho e um ambiente elegante.",
+      "Uma praia, com os pés na areia, uma bebida gelada e um clima descontraído que convida a esquecer o resto do mundo."
+    ]),
+
+  perfilPergunta(2, "A Roupa Certa",
+    "Há roupas que vestem o corpo, e outras que vestem a intenção.",
+    "Você recebeu um convite para uma noite especial e deseja vestir uma roupa para se sentir irresistível. Qual estilo você escolhe?",
+    [
+      "Um visual elegante e sofisticado, com acessórios marcantes e detalhes que façam você se sentir confiante e poderosa.",
+      "Um visual ousado e provocante, com peças mais curtas e detalhes que valorizem seu corpo e realcem sua sensualidade."
+    ]),
+
+  perfilPergunta(3, "Fora da Rotina",
+    "A rotina é confortável, mas nunca foi o lugar onde o desejo mora.",
+    "Vocês decidem fazer algo diferente juntos, experimentar coisas novas ou sair completamente da rotina. Você prefere:",
+    [
+      "Saber antecipadamente o que está sendo planejado e participar das escolhas, para que tudo aconteça do jeito que você gosta.",
+      "Estar aberta à experiência, deixar as coisas acontecerem e ser surpreendida sem saber o que está por vir."
+    ]),
+
+  perfilPergunta(4, "A Porta do Quarto",
+    "Agora a conversa ficou mais perto de casa. Mais perto da cama.",
+    "Imagine abrir a porta do quarto para uma noite especial a dois. Qual cenário te atrai mais à primeira vista?",
+    [
+      "Um clima romântico e acolhedor: iluminação suave e aconchegante, pétalas espalhadas pela cama e uma garrafa de champanhe gelado esperando por vocês.",
+      "Uma atmosfera intensa e provocante: luz vermelha marcante, alguns acessórios sensuais sobre a cama e um clima cheio de mistério e desejo, indicando que naquela noite não haverá limites."
+    ]),
+
+  perfilPergunta(5, "O Olhar Dele",
+    "Existe um instante em que ele te vê. E a primeira reação diz tudo.",
+    "Você preparou um traje sexy para provocar seu parceiro. Ao te ver, qual reação e estilo de fala dele te dá mais tesão ouvir na hora?",
+    [
+      "Elogios e frases de admiração, exaltando o quanto você está linda, irresistível e gostosa, te olhando de cima a baixo, com tom de fascínio e desejo, hipnotizado por cada detalhe do seu corpo.",
+      "Linguagem safada e sem filtros, falando sacanagem no seu ouvido com palavras provocantes e cheias de desejo pelo seu corpo, dizendo sem pudor o que ele deseja fazer com você."
+    ]),
+
+  perfilPergunta(6, "O Primeiro Movimento",
+    "Alguém precisa dar o primeiro passo. A pergunta é: quem você quer que seja?",
+    "Se você pudesse escolher o momento perfeito para entrar no clima da noite, seria:",
+    [
+      "Ficar totalmente relaxada enquanto o parceiro se dedica a cuidar de você com massagens, carinhos e atenção exclusiva.",
+      "Dedicar-se a encantar e provocar o parceiro, usando todo o seu charme e atenção para deixá-lo completamente envolvido."
+    ]),
+
+  perfilPergunta(7, "Quando o Beijo Esquenta",
+    "O clima já mudou. A respiração também. E o corpo começa a pedir.",
+    "Quando os beijos ficam mais intensos e o clima começa a esquentar, você prefere:",
+    [
+      "Toques suaves, com as pontas dos dedos deslizando pelo seu corpo, beijos lentos alternados com selinhos, olhares fixos e sussurros quentes ao pé do ouvido.",
+      "Mãos que apertam seu corpo com firmeza, puxam sua cintura para colar você ao corpo dele e pressioná-la contra a parede, acompanhadas de beijos intensos e mordidas leves."
+    ]),
+
+  perfilPergunta(8, "Entre os Sentidos",
+    "Agora, sem rodeios. O prazer tem seus próprios caminhos.",
+    "Durante o sexo, quando o prazer vai aumentando, você prefere:",
+    [
+      "Ver tudo acontecendo, olhar nos olhos e acompanhar cada ângulo, expressão e movimento dos dois juntos.",
+      "Fechar os olhos e concentrar sua atenção nos sons, toques e sensações do corpo."
+    ]),
+
+  perfilPergunta(9, "As Duas Portas",
+    "O jogo está quase te entregando algo. Antes, uma última escolha.",
+    "Estamos chegando ao final da Fase 2. O clima até aqui está subindo e, bem à sua frente, se abrem duas portas que revelam caminhos distintos. Qual você escolhe?",
+    [
+      "Um caminho seguro, que você já conhece bem, podendo avançar sem pressa e aproveitar cada detalhe com total entrega.",
+      "Um caminho novo e desconhecido, deixando a curiosidade te guiar e abrindo espaço para experiências diferentes do que já vivemos."
+    ], false),
+
+  {
+    fase: 2, nome: "O Veredito do Desejo", tipo: "veredito",
+    publico: "", revelacao: "",
+    secreto: {
+      instrucao: "O painel 'Veredito' conduz: 1) ela lê a análise; 2) toque em MOSTRAR A ESCOLHA; 3) ela diz em voz alta qual papel quer e você toca no botão correspondente. O resultado é só um espelho: a escolha dela é livre. Depois toque em AVANÇAR para as cartas.",
+      material: "O traje do papel escolhido (Rainha ou Submissa), para depois do intervalo.",
+      preparo: "Combinem antes os limites do papel de Submissa: é um jogo, a palavra de segurança vale sempre.",
+      tempo: "3 min",
+      obs: "Pontuação oculta aparece só no seu painel."
+    }
+  },
+
+  cartasRodada(2),
+
+  cena({
+    fase: 2, nome: "Intervalo da Fase 2",
+    rotulo: "Intervalo", titulo: "O presente espera",
+    narrativa: "Pode tirar o headset. Seu papel foi escolhido, e o seu presente já está esperando. Vista o seu personagem com calma. Volte quando estiver pronta.",
+    instrucao: "TIRAR O HEADSET. Entregue o traje do papel escolhido. Brinde opcional, sem álcool vale igual. Só recoloque o headset se ela quiser, depois TUDO BEM? e AVANÇAR.",
+    material: "Traje temático do papel escolhido; bebida opcional e água",
+    preparo: "Deixe o presente separado antes de começar a fase.",
+    tempo: "5 min",
+    obs: "No máximo duas doses pequenas na fase."
   })
 ];
+
+// ---------- Veredito da Fase 2 ----------
+export const VEREDITO = {
+  rotulo: "O Veredito do Desejo", titulo: "Seu presente surpresa",
+  analise: {
+    rainha: "Suas respostas revelaram alguém que aprecia a adoração, o controle sutil e o prazer de ser o centro absoluto das atenções. Pelo seu perfil, o jogo aponta para você como RAINHA.",
+    submissa: "Suas respostas revelaram alguém que se entrega à intensidade, à provocação sem filtros e à adrenalina de perder o controle. Pelo seu perfil, o jogo aponta para você como SUBMISSA.",
+    empate: "Suas respostas mostraram um equilíbrio irresistível entre o desejo de ser adorada e a vontade de se entregar sem limites. Você transitou perfeitamente entre RAINHA e SUBMISSA."
+  },
+  convite: "No entanto, nesta noite, a palavra final é sempre sua. Você acaba de desbloquear um presente especial que definirá seu traje e o rumo das próximas dinâmicas. Escolha qual papel deseja viver agora:",
+  opcoes: [
+    "A RAINHA · O Poder e a Adoração. Você assume o trono da noite. Ganha um traje temático exclusivo e será mimada, elogiada e servida em cada detalhe. Você dita o ritmo, recebe toda a atenção e faz seus desejos serem cumpridos.",
+    "A SUBMISSA · A Entrega e a Intensidade. Você abre mão do controle para viver a pura intensidade. Ganha um traje temático provocante e será conduzida com pegada firme, linguagem sem filtros e dinâmicas onde sua única tarefa é obedecer e sentir."
+  ],
+  botoes: ["ESCOLHER SER A RAINHA", "ESCOLHER SER A SUBMISSA"],
+  confirmacao: {
+    rainha: "Papel confirmado! Prepare-se para receber seu presente e vestir seu novo personagem: A Rainha.",
+    submissa: "Papel confirmado! Prepare-se para receber seu presente e vestir seu novo personagem: A Submissa."
+  }
+};
 
 // ---------- Cartas ----------
 export const PONTOS_CARTAS = { dourada: 15, vermelha: 30 };
