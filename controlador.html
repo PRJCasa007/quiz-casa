@@ -219,6 +219,21 @@
   <div class="dica" id="cxRegistros" style="white-space:pre-line">—</div>
 </div>
 
+<!-- ============ PERFIL (FASE 2) ============ -->
+<div class="card" id="perfilCard" hidden>
+  <h2>Perfil · pergunta oculta</h2>
+  <div class="dica" id="perfilInfo"></div>
+  <div id="perfilArea"></div>
+  <div class="dica" id="perfilPlacar"></div>
+</div>
+
+<!-- ============ VEREDITO (FASE 2) ============ -->
+<div class="card" id="vdCard" hidden>
+  <h2>Veredito do Desejo</h2>
+  <div class="dica" id="vdInfo"></div>
+  <div id="vdArea"></div>
+</div>
+
 <!-- ============ VANTAGEM ATIVA ============ -->
 <div class="card" id="vantCard" hidden>
   <h2>Vantagem ativa</h2>
@@ -308,7 +323,7 @@
 <script type="module">
 import { db, entrar } from "./firebase-config.js";
 import { ref, set, get, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-import { FASES, RODADAS, CARTAS, PONTOS_CARTAS, BANCO_DOURADA, BANCO_VERMELHA, PRETA, VANTAGENS } from "./conteudo.js";
+import { FASES, RODADAS, CARTAS, PONTOS_CARTAS, BANCO_DOURADA, BANCO_VERMELHA, PRETA, VANTAGENS, VEREDITO } from "./conteudo.js";
 
 const $ = (id) => document.getElementById(id);
 const ALFABETO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -371,7 +386,8 @@ document.querySelectorAll("input[data-chk]").forEach((c) => {
 function novoEstado() {
   return {
     i: -1, pontos: 0, pausado: false, encerrado: false, log: [], ultima: null, ultCarta: "",
-    usadas: {}, cx: null, vantagem: null, alts: {}, destino: null, registros: []
+    usadas: {}, cx: null, vantagem: null, alts: {}, destino: null, registros: [],
+    perfilResp: {}, vd: null, perfil: null
   };
 }
 let estado = novoEstado();
@@ -422,7 +438,7 @@ function resumo(r) {
   return p.join("\n") || "(sem texto)";
 }
 
-const temConteudo = (r) => !!(r && r.tipo !== "cartas" && (r.publico || r.titulo || r.narrativa || r.opcoes));
+const temConteudo = (r) => !!(r && r.tipo !== "cartas" && r.tipo !== "veredito" && (r.publico || r.titulo || r.narrativa || r.opcoes));
 const resumoTela = (t) => resumo({ ...t, publico: t.texto });
 
 // ---------- Marcações na tela dela ----------
@@ -493,7 +509,8 @@ function desenharPainel() {
     $("rodNome").textContent = r.nome;
     $("contador").textContent = `Rodada ${estado.i + 1} de ${RODADAS.length}` +
       (estado.pausado ? " · EM PAUSA" : "") + (estado.encerrado ? " · ENCERRADO" : "");
-    $("pubTxt").textContent = r.tipo === "cartas" ? "Ela verá a escolha das cartas. Use o painel 'Cartas' abaixo." : resumo(r);
+    $("pubTxt").textContent = r.tipo === "cartas" ? "Ela verá a escolha das cartas. Use o painel 'Cartas' abaixo."
+      : r.tipo === "veredito" ? "Ela verá o veredito e a escolha do papel. Use o painel 'Veredito do Desejo' abaixo." : resumo(r);
     const s = r.secreto || {};
     $("segredo").innerHTML = "";
     [["Instrução", s.instrucao], ["Material", s.material], ["Preparo", s.preparo],
@@ -513,9 +530,11 @@ function desenharPainel() {
   $("btnRegistrar").disabled = !ativo;
   $("btnVoltar").disabled = !(ativo && estado.i > 0);
   const cartasPendentes = !!(r && r.tipo === "cartas" && estado.cx && estado.cx.i === estado.i && estado.cx.etapa !== "fim");
-  $("btnAvancar").disabled = !(ativo && estado.i < RODADAS.length - 1) || cartasPendentes;
+  const perfilPendente = !!(r && r.perfil && (estado.perfilResp || {})[estado.i] == null);
+  const vdPendente = !!(r && r.tipo === "veredito" && !(estado.vd && estado.vd.i === estado.i && estado.vd.etapa === "fim"));
+  $("btnAvancar").disabled = !(ativo && estado.i < RODADAS.length - 1) || cartasPendentes || perfilPendente || vdPendente;
   ["cDourada", "cVermelha", "cPreta"].forEach((id) => { $(id).disabled = !ativo; });
-  montarMarcas(ativo ? r : null);
+  montarMarcas(ativo && !(r && (r.perfil || r.tipo === "veredito")) ? r : null);
 
   // Modo suspense: desativado durante a pausa e depois de encerrar
   const bloqueado = estado.pausado || estado.encerrado;
@@ -527,6 +546,8 @@ function desenharPainel() {
   $("ultCarta").textContent = estado.ultCarta ? "Última carta: " + estado.ultCarta : "";
 
   desenharCx();
+  desenharPerfil();
+  desenharVd();
   desenharVant();
   atualizarHud();
 }
@@ -554,6 +575,7 @@ async function enviarSom(nome) {
 // Cenas marcadas como "auto" aparecem sozinhas; as demais esperam o MOSTRAR
 const telaDaRodada = (r) => {
   if (r && r.tipo === "cartas") return entrarCartas();
+  if (r && r.tipo === "veredito") return entrarVeredito();
   return r && r.auto ? montarTela(r) : { tipo: "espera", texto: "" };
 };
 
@@ -1039,7 +1061,7 @@ function desenharVant() {
   }
 
   if (v.id === "inversao") {
-    btn("USAR NESTA PERGUNTA (ele responde)", usarInversao, "", !(r.tipo === "pergunta" && r.opcoes));
+    btn("USAR NESTA PERGUNTA (ele responde)", usarInversao, "", !(r.tipo === "pergunta" && r.opcoes) || !!r.perfil);
   }
 
   if (v.id === "destino") {
@@ -1102,10 +1124,136 @@ function atualizarHud() {
   if (!codigo) return;
   const r = rodadaAtual();
   const on = !!(estado.vantagem && estado.vantagem.id === "progresso" && r && r.fase === estado.vantagem.valeFase);
-  const val = on ? String(estado.pontos) : "";
+  // Nas perguntas de perfil só o avanço aparece (nada de pontos nem de nomes dos perfis)
+  const txt = on && r.perfil ? "Pergunta " + r.numPerfil + " de 9" : null;
+  const val = on ? (txt || String(estado.pontos)) : "";
   if (val === hudEnviado) return;
   hudEnviado = val;
-  set(ref(db, `sessions/${codigo}/hud`), on ? { pts: estado.pontos, t: agora() } : null).catch((e) => console.warn(e));
+  const dado = txt ? { txt, t: agora() } : { pts: estado.pontos, t: agora() };
+  set(ref(db, `sessions/${codigo}/hud`), on ? dado : null).catch((e) => console.warn(e));
+}
+
+
+// ======================================================
+// FASE 2: PERFIL OCULTO (Rainha / Submissa) E VEREDITO
+// ======================================================
+// A = Rainha, B = Submissa nas perguntas 1 a 8; a 9 não pontua.
+function placar() {
+  let r = 0, s = 0;
+  const resp = estado.perfilResp || {};
+  RODADAS.forEach((x, k) => {
+    if (x.perfil && x.pontua && resp[k] === 0) r++;
+    if (x.perfil && x.pontua && resp[k] === 1) s++;
+  });
+  return { r, s };
+}
+function resultadoPerfil() {
+  const p = placar();
+  return p.r > p.s ? "rainha" : p.s > p.r ? "submissa" : "empate";
+}
+
+async function perfilEscolheu(k) {
+  const r = rodadaAtual();
+  if (!estado.perfilResp) estado.perfilResp = {};
+  estado.perfilResp[estado.i] = k;
+  marcaSel = k;
+  marcaCerta = null;
+  enviarMarca();
+  registrar("Perfil · pergunta " + r.numPerfil + ": escolheu " + "AB"[k] + (r.pontua ? "" : " (neutra)"));
+  salvarEstado();
+  desenharPainel();
+}
+
+function desenharPerfil() {
+  const r = rodadaAtual();
+  const card = $("perfilCard");
+  const mostrar = !!(r && r.perfil && estado.i >= 0);
+  card.hidden = !mostrar;
+  if (!mostrar) return;
+  const off = estado.pausado || estado.encerrado;
+  const atual = (estado.perfilResp || {})[estado.i];
+  $("perfilInfo").textContent = r.pontua
+    ? "Depois que ela responder em voz alta, toque na letra dela. A = Rainha, B = Submissa. Nada disso aparece para ela."
+    : "Pergunta de fechamento: a escolha fica registrada mas não pontua.";
+  const area = $("perfilArea");
+  area.innerHTML = "";
+  [0, 1].forEach((k) => {
+    const b = document.createElement("button");
+    b.className = atual === k ? "" : "sec";
+    b.textContent = "Ela escolheu " + "AB"[k] + (atual === k ? " ✓" : "");
+    b.disabled = off;
+    b.addEventListener("click", () => perfilEscolheu(k));
+    area.appendChild(b);
+  });
+  const p = placar();
+  $("perfilPlacar").textContent = "Placar oculto (só você vê): Rainha " + p.r + " · Submissa " + p.s;
+}
+
+const NOME_PAPEL = { rainha: "A Rainha", submissa: "A Submissa" };
+function telaAnalise() {
+  return { tipo: "cena", cor: "dourada", rotulo: VEREDITO.rotulo, titulo: VEREDITO.titulo, narrativa: VEREDITO.analise[estado.vd.res] };
+}
+function telaEscolhaPapel() {
+  return { tipo: "pergunta", cor: "dourada", letras: false, rotulo: VEREDITO.rotulo, titulo: "Escolha seu papel", narrativa: VEREDITO.convite, texto: "", opcoes: VEREDITO.opcoes };
+}
+function telaPapelConfirmado() {
+  return { tipo: "cena", cor: "dourada", rotulo: "Papel confirmado", titulo: NOME_PAPEL[estado.perfil], narrativa: VEREDITO.confirmacao[estado.perfil] };
+}
+function entrarVeredito() {
+  if (!estado.vd || estado.vd.i !== estado.i) estado.vd = { i: estado.i, etapa: "analise", res: resultadoPerfil() };
+  salvarEstado();
+  const e = estado.vd.etapa;
+  return e === "analise" ? telaAnalise() : e === "escolha" ? telaEscolhaPapel() : telaPapelConfirmado();
+}
+async function vdMostrarEscolha() {
+  estado.vd.etapa = "escolha";
+  return passo(telaEscolhaPapel());
+}
+async function vdEscolher(k) {
+  estado.perfil = k === 0 ? "rainha" : "submissa";
+  const p = placar();
+  registrar("Veredito: sugestão " + estado.vd.res + " (Rainha " + p.r + " x Submissa " + p.s + "). Ela escolheu: " + NOME_PAPEL[estado.perfil]);
+  estado.vd.etapa = "fim";
+  return passo(telaPapelConfirmado());
+}
+async function vdTrocar() {
+  estado.vd.etapa = "escolha";
+  estado.perfil = null;
+  return passo(telaEscolhaPapel());
+}
+function desenharVd() {
+  const r = rodadaAtual();
+  const card = $("vdCard");
+  const mostrar = !!(r && r.tipo === "veredito" && estado.i >= 0);
+  card.hidden = !mostrar;
+  if (!mostrar) return;
+  const vd = estado.vd && estado.vd.i === estado.i ? estado.vd : null;
+  const area = $("vdArea");
+  area.innerHTML = "";
+  const off = estado.pausado || estado.encerrado;
+  const btn = (txt, fn, cls = "") => {
+    const b = document.createElement("button");
+    if (cls) b.className = cls;
+    b.textContent = txt;
+    b.disabled = off;
+    b.addEventListener("click", fn);
+    area.appendChild(b);
+  };
+  if (!vd) { $("vdInfo").textContent = "Aguardando."; return; }
+  const p = placar();
+  const sug = vd.res === "empate" ? "empate" : NOME_PAPEL[vd.res];
+  const cab = "Resultado do jogo (só você vê): Rainha " + p.r + " x Submissa " + p.s + " → " + sug + ". É só um espelho: a escolha é livre.";
+  if (vd.etapa === "analise") {
+    $("vdInfo").textContent = cab + " Ela está lendo a análise. Quando terminar, mostre a escolha do presente.";
+    btn("MOSTRAR A ESCOLHA DO PRESENTE", vdMostrarEscolha);
+  } else if (vd.etapa === "escolha") {
+    $("vdInfo").textContent = cab + " Ela diz em voz alta qual papel quer. Toque no botão dela.";
+    btn(VEREDITO.botoes[0], () => vdEscolher(0));
+    btn(VEREDITO.botoes[1], () => vdEscolher(1));
+  } else {
+    $("vdInfo").textContent = "Papel confirmado: " + NOME_PAPEL[estado.perfil] + ". Toque em AVANÇAR para as cartas.";
+    btn("Trocar a escolha", vdTrocar, "sec");
+  }
 }
 
 // ---------- Registrar resposta ----------
