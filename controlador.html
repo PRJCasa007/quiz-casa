@@ -1201,7 +1201,7 @@ function telaAnalise() {
   return { tipo: "cena", img: "veludo", rotulo: VEREDITO.rotulo, titulo: VEREDITO.titulo, narrativa: VEREDITO.analise[estado.vd.res] + " " + VEREDITO.convite };
 }
 function telaEscolhaPapel() {
-  return { tipo: "pergunta", fundo: true, img: "veludo", letras: false, rotulo: VEREDITO.rotulo, titulo: "Escolha seu papel", narrativa: null, texto: "Escolha qual papel deseja viver agora:", opcoes: VEREDITO.opcoes };
+  return { tipo: "pergunta", fundo: true, img: "veludo", letras: false, rotulo: VEREDITO.rotulo, titulo: "Escolha seu papel", narrativa: null, texto: "Escolha qual papel deseja viver agora:", duo: ["rainha", "submissa"].map((k) => ({ img: k, titulo: VEREDITO.perfis[k].nome, sub: VEREDITO.perfis[k].sub, desc: VEREDITO.perfis[k].desc })) };
 }
 function telaPapelConfirmado() {
   const pf = VEREDITO.perfis[estado.perfil];
