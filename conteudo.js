@@ -23,7 +23,7 @@ export const FASES = [
   },
   {
     n: 2, nome: "A Escalada do Desejo", rotulo: "Fase 2",
-    narrativa: "Bem-vinda à Fase 2. Agora é hora de baixar a guarda e explorar o que realmente desperta seus sentidos. Cada escolha a partir daqui vai revelar uma faceta mais íntima do que você deseja viver esta noite. Responda com sinceridade... o jogo está prestando atenção em cada detalhe."
+    narrativa: "Você sabe muito mais sobre mim do que eu imaginava. Porém, nesta noite, eu não quero ser o centro das atenções. Vamos explorar o que realmente desperta seus sentidos. Agora não existem mais respostas certas, apenas responda com sinceridade... o jogo está prestando atenção em cada detalhe."
   },
   {
     n: 3, nome: "Conexão", rotulo: "Fase 3",
@@ -43,6 +43,7 @@ export const FASES = [
 const cena = (o) => ({
   fase: o.fase, nome: o.nome, tipo: "cena", auto: true,
   rotulo: o.rotulo || null, titulo: o.titulo || null, narrativa: o.narrativa || null, cta: o.cta || null,
+  modo: o.modo || null, img: o.img || null,
   publico: "", revelacao: "",
   secreto: {
     instrucao: o.instrucao || "Aparece sozinha na tela dela. Dê um tempo para ela ler (ou leia em voz baixa) e toque em AVANÇAR.",
@@ -57,7 +58,7 @@ const introFase = (n) => {
   const f = FASES.find((x) => x.n === n);
   return cena({
     fase: n, nome: "Abertura da Fase " + n,
-    rotulo: f.rotulo, titulo: f.nome, narrativa: f.narrativa,
+    rotulo: f.rotulo, titulo: f.nome, narrativa: f.narrativa, img: "fase" + n,
     tempo: "1 min"
   });
 };
@@ -77,10 +78,11 @@ const pergunta = (num, titulo, narrativa, texto, opcoes, certa, obs = "") => ({
 
 // Etapa de cartas no fim de cada fase (o fluxo é controlado pelo painel)
 // Perguntas de perfil (Fase 2): A soma ponto oculto para a Rainha, B para a Submissa. A 9 não pontua.
-const perfilPergunta = (num, titulo, narrativa, texto, opcoes, pontua = true) => ({
-  fase: 2, nome: num + ". " + titulo, tipo: "pergunta", perfil: true, pontua, numPerfil: num,
+const IMG_PERFIL = { 1: "velas", 2: "espelho", 3: "luz", 4: "quarto", 5: "olhar", 6: "seda", 7: "seda", 8: "escuro", 9: "luz" };
+const perfilPergunta = (num, titulo, narrativa, texto, opcoes, pontua = true, icones = null) => ({
+  fase: 2, nome: num + ". " + titulo, tipo: "pergunta", perfil: true, pontua, numPerfil: num, img: IMG_PERFIL[num],
   rotulo: "Pergunta " + num + " de 9",
-  titulo, narrativa, publico: texto, opcoes, revelacao: "",
+  titulo, narrativa, publico: texto, opcoes, icones, revelacao: "",
   secreto: {
     instrucao: "Toque em MOSTRAR. Ela responde em voz alta: toque em 'Ela escolheu A' ou 'B' no painel Perfil. A pontuação é oculta, não aparece para ela." + (pontua ? "" : " Esta pergunta é só narrativa: não pontua."),
     material: "Nenhum",
@@ -103,6 +105,15 @@ const cartasRodada = (n) => ({
 });
 
 export const RODADAS = [
+  // ---------- Abertura (só avança quando o mestre tocar em AVANÇAR) ----------
+  cena({
+    fase: 1, nome: "Abertura",
+    titulo: "ENTRE NÓS", narrativa: "Uma experiência feita para dois.",
+    modo: "abertura", img: "abertura",
+    instrucao: "Tela de abertura. Ela fica olhando o título enquanto vocês se preparam. Quando quiser começar, toque em AVANÇAR.",
+    tempo: "1 min"
+  }),
+
   // ---------- Introdução do jogo ----------
   cena({
     fase: 1, nome: "Boas-vindas",
@@ -155,7 +166,7 @@ export const RODADAS = [
   pergunta(2, "O Passatempo",
     "Todo mundo tem um lugar onde se desliga do mundo. Você sabe qual é o dele?",
     "Qual é a atividade preferida dele?",
-    ["Tocar violão", "Assistir filmes", "Fazer esportes"], R.q2),
+    ["Tocar violão", "Assistir filmes", "Jogar bola"], R.q2),
 
   pergunta(3, "Lacunas da Nossa História",
     "Sete anos dão para muita coisa, mas não para tudo. Uma destas ainda ficou de fora.",
@@ -184,6 +195,7 @@ export const RODADAS = [
     narrativa: "Sobre a mesa, um copo sem rótulo. Ninguém diz o que há dentro, só que a noite muda depois do primeiro gole. Talvez seja doce. Talvez queime. Talvez não seja nada do que você imagina.",
     publico: "Você aceita a Bebida Misteriosa?",
     opcoes: ["ACEITAR", "RECUSAR"],
+    img: "taca", lado: true,
     revelacao: "Que sabor é esse?",
     secreto: {
       instrucao: "1) Toque em ESCURECER TELA e mande a mensagem misteriosa. 2) MOSTRAR (os +25 aparecem para ela: é a única exceção à regra dos pontos escondidos). 3) Marque 'Ela escolheu'. Se aceitar: TIRAR O HEADSET, olhos fechados, ela prova, pergunte 'que sabor é esse?' (sem certo ou errado), água, recolocar o headset. 4) REGISTRAR: 'Aceitou a Bebida Misteriosa'. Se recusar: 'Pulou' (0), sem insistir.",
@@ -291,14 +303,6 @@ export const RODADAS = [
   }),
 
   cena({
-    fase: 1, nome: "As Cartas: vantagens",
-    rotulo: "A recompensa da Preta", titulo: "Três vantagens",
-    narrativa: "Ao concluir a Preta, você escolhe UMA destas vantagens. INVERSÃO DE PAPÉIS: em uma pergunta da próxima fase, quem responde é ele, no seu lugar. VISÃO DO FUTURO: você espia um desafio que ainda vai vir, antes de chegar a hora. VISÃO DE PROGRESSO: durante a próxima fase, você pode ver sua pontuação na tela. Só vale na fase seguinte, não se acumula e, se não for usada, desaparece.",
-    instrucao: "Toque em AVANÇAR.",
-    tempo: "45 s"
-  }),
-
-  cena({
     fase: 1, nome: "As Cartas: seu direito",
     rotulo: "Antes de escolher", titulo: "A escolha é sua",
     narrativa: "Você escolhe uma carta, e só você decide qual. Se depois de escolher mudar de ideia, pode desistir uma vez, e a carta sai do jogo; então escolha entre as outras duas. Desistir da Preta significa abrir mão da vantagem. Pausar, a palavra de segurança e o seu direito de dizer não valem o tempo todo, sem nenhuma consequência. Quando estiver pronta, diga qual carta você escolhe.",
@@ -311,7 +315,7 @@ export const RODADAS = [
   cena({
     fase: 1, nome: "Intervalo da Fase 1",
     rotulo: "Intervalo", titulo: "Respire",
-    narrativa: "Pode tirar o headset. Um brinde, um gole de água, um olhar. Volte quando quiser.",
+    narrativa: "Pode tirar o headset. Um brinde, um gole, um olhar. Nos vemos na próxima fase.",
     instrucao: "TIRAR O HEADSET. Pausa com brinde opcional (dose pequena ou sem álcool, com água). Pergunte como ela está. Só recoloque o headset se ela quiser, depois TUDO BEM? e AVANÇAR.",
     material: "Bebida opcional e água",
     preparo: "Se ela já estiver mais alta do que o planejado, só água.",
@@ -392,7 +396,7 @@ export const RODADAS = [
     [
       "Um caminho seguro, que você já conhece bem, podendo avançar sem pressa e aproveitar cada detalhe com total entrega.",
       "Um caminho novo e desconhecido, deixando a curiosidade te guiar e abrindo espaço para experiências diferentes do que já vivemos."
-    ], false),
+    ], false, ["porta", "portaAberta"]),
 
   {
     fase: 2, nome: "O Veredito do Desejo", tipo: "veredito",
@@ -433,7 +437,13 @@ export const VEREDITO = {
     "A RAINHA · O Poder e a Adoração. Você assume o trono da noite. Ganha um traje temático exclusivo e será mimada, elogiada e servida em cada detalhe. Você dita o ritmo, recebe toda a atenção e faz seus desejos serem cumpridos.",
     "A SUBMISSA · A Entrega e a Intensidade. Você abre mão do controle para viver a pura intensidade. Ganha um traje temático provocante e será conduzida com pegada firme, linguagem sem filtros e dinâmicas onde sua única tarefa é obedecer e sentir."
   ],
+  perfis: {
+    rainha: { nome: "A Rainha", sub: "O Poder e a Adoração", desc: "Você assume o trono da noite. Ganha um traje temático exclusivo e será mimada, elogiada e servida em cada detalhe. Você dita o ritmo, recebe toda a atenção e faz seus desejos serem cumpridos." },
+    submissa: { nome: "A Submissa", sub: "A Entrega e a Intensidade", desc: "Você abre mão do controle para viver a pura intensidade. Ganha um traje temático provocante e será conduzida com pegada firme, linguagem sem filtros e dinâmicas onde sua única tarefa é obedecer e sentir." }
+  },
   botoes: ["ESCOLHER SER A RAINHA", "ESCOLHER SER A SUBMISSA"],
+  icones: ["coroa", "coleira"],
+  arte: { rainha: "coroa", submissa: "coleira", empate: "coroa+coleira" },
   confirmacao: {
     rainha: "Papel confirmado! Prepare-se para receber seu presente e vestir seu novo personagem: A Rainha.",
     submissa: "Papel confirmado! Prepare-se para receber seu presente e vestir seu novo personagem: A Submissa."
@@ -494,7 +504,8 @@ export const PRETA = {
         opcoes: [
           "Você realizaria essa experiência com outra mulher.",
           "Você realizaria essa experiência com outro homem."
-        ]
+        ],
+        icones: ["mulher", "homem"]
       },
       {
         titulo: "A Terceira Pessoa",
@@ -502,7 +513,8 @@ export const PRETA = {
         opcoes: [
           "Completamente desconhecido.",
           "Alguém que você já conhece e considera atraente."
-        ]
+        ],
+        icones: ["desconhecido", "conhecido"]
       },
       {
         titulo: "Superpoderes Proibidos",
@@ -510,7 +522,8 @@ export const PRETA = {
         opcoes: [
           "Mente transparente: ler todos os desejos, fantasias e pensamentos íntimos do seu parceiro, mas ele também teria acesso a todos os seus.",
           "Memória revelada: ter acesso a todas as conversas, fotos, vídeos e arquivos que você e seu parceiro apagaram desde o início do relacionamento, mas ele também terá acesso a todo o conteúdo que você já apagou."
-        ]
+        ],
+        icones: ["mente", "foto"]
       }
     ]
   },
