@@ -192,6 +192,19 @@
     animation: sobe .9s ease forwards, pulso 3s ease-in-out 1s infinite;
   }
 
+  /* Escolha dos dois papéis: foto em cima, descrição embaixo */
+  .perg .duo { display: flex; gap: calc(var(--u) * 3 * var(--f, 1)); width: 100%; align-items: stretch; }
+  .perg .pc {
+    flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center;
+    gap: calc(var(--u) * 1 * var(--f, 1)); padding: calc(var(--u) * 1.5 * var(--f, 1));
+    border: 1px solid rgba(184, 149, 97, .35); border-radius: calc(var(--u) * .7); background: rgba(16, 13, 16, .6);
+    opacity: 0; transform: translateY(calc(var(--u) * 2)); animation: sobe .9s ease forwards;
+  }
+  .perg .pc .pi { width: 100%; aspect-ratio: 16 / 10; background-size: cover; background-position: center; border-radius: calc(var(--u) * .5); }
+  .perg .pc .pn { font-family: var(--serif); font-weight: 600; font-size: calc(var(--u) * 6 * var(--f, 1)); color: var(--champ); line-height: 1.1; }
+  .perg .pc .ps { font-family: var(--serif); font-style: italic; font-weight: 500; font-size: calc(var(--u) * 4 * var(--f, 1)); color: var(--ouro); }
+  .perg .pc .pd { font-family: var(--sans); font-weight: 400; font-size: calc(var(--u) * 2.7 * var(--f, 1)); line-height: 1.4; color: var(--champ); opacity: .92; }
+
   /* Cartas */
   .perg .cards { display: flex; gap: calc(var(--u) * 3 * var(--f, 1)); justify-content: center; width: 100%; }
   .perg .carta {
@@ -669,6 +682,31 @@ function montarPergunta(v) {
     if (v.narrativa) add("nar", v.narrativa, 1.3);
     if (v.texto) add("q", v.texto, 0.7);
 
+    if (Array.isArray(v.duo) && v.duo.length) {
+      const row = document.createElement("div");
+      row.className = "duo";
+      v.duo.forEach((c) => {
+        const k = document.createElement("div");
+        k.className = "pc";
+        k.style.animationDelay = d + "s";
+        d += 0.5;
+        const im = document.createElement("div");
+        im.className = "pi";
+        im.style.backgroundImage = fundoCss(c.img);
+        const n = document.createElement("div");
+        n.className = "pn";
+        n.textContent = c.titulo || "";
+        const sb = document.createElement("div");
+        sb.className = "ps";
+        sb.textContent = c.sub || "";
+        const ds = document.createElement("div");
+        ds.className = "pd";
+        ds.textContent = c.desc || "";
+        [im, n, sb, ds].forEach((x) => k.appendChild(x));
+        row.appendChild(k);
+      });
+      cont.appendChild(row);
+    }
     if (ops.length) {
       const box = document.createElement("div");
       box.className = "ops" + (v.letras === false ? " sl" : "") + (v.lado ? " lado" : "");
