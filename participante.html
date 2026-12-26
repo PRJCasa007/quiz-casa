@@ -7,16 +7,24 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Quiz">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#100D10">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Montserrat:wght@300;400;500&display=swap" rel="stylesheet">
 <title>Quiz</title>
 <style>
   * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   [hidden] { display: none !important; }
-  :root { --escala: .8; --sep: 0; --y: 0; --u: min(1vh, 1vw); }
+  :root {
+    --escala: .8; --sep: 0; --y: 0; --u: min(1vh, 1vw);
+    --preto: #100D10; --vinho: #35121E; --bordo: #711F35; --ouro: #B89561; --champ: #E9DFD3;
+    --serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+    --sans: "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
   body.vr { --u: min(1vh, .5vw); }
   html, body {
-    height: 100%; margin: 0; background: #000; color: #f4ede4;
-    font-family: Georgia, "Times New Roman", serif; overflow: hidden;
+    height: 100%; margin: 0; background: var(--preto); color: var(--champ);
+    font-family: var(--serif); overflow: hidden;
   }
 
   /* ---------- Telas de texto (código e preparação) ---------- */
@@ -43,7 +51,7 @@
   #aviso { margin-top: 12px; color: #e07a7a; min-height: 20px; font-family: system-ui, sans-serif; font-size: 14px; }
 
   /* ---------- Palco (as duas "lentes") ---------- */
-  #palco { position: fixed; inset: 0; display: flex; background: #000; }
+  #palco { position: fixed; inset: 0; display: flex; background: var(--preto); }
   .olho { position: relative; overflow: hidden; height: 100vh; height: 100dvh; width: 100vw; }
   body.vr .olho { width: 50vw; }
   body:not(.vr) .olho.dir { display: none; }
@@ -69,175 +77,179 @@
   body[data-tela="espera"] .texto { color: #8a6f2a; font-size: calc(var(--u) * 6); }
 
   /* Espera: ornamento discreto em vez de tela morta */
-  body[data-tela="espera"] .olho { background: radial-gradient(ellipse at center, #1c0710 0%, #0a0307 50%, #000 82%); }
+  body[data-tela="espera"] .olho { background: radial-gradient(ellipse at center, #35121E 0%, #100D10 60%); }
   body[data-tela="espera"] .stage::after {
     content: "\25C6"; color: #6b1d2e; font-size: calc(var(--u) * 5);
     animation: respira 3.2s ease-in-out infinite;
   }
   @keyframes respira { 0%, 100% { opacity: .2; } 50% { opacity: .9; } }
 
-  /* ---------- Cenas e desafios (layout cinematográfico) ---------- */
-  .perg {
-    display: none; width: 100%;
-    flex-direction: column; align-items: center;
-    gap: calc(var(--u) * 2.4 * var(--f, 1));
+  /* ---------- Cenas, perguntas e desafios (estética cinematográfica) ---------- */
+  .fundo {
+    position: absolute; inset: 0; background-size: cover; background-position: center;
+    opacity: 0; animation: fundoIn 2.2s ease forwards, lento 26s ease-in-out infinite alternate;
   }
+  .fundo::after {
+    content: ""; position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse at center, rgba(16, 13, 16, .05) 0%, rgba(16, 13, 16, .65) 100%),
+      linear-gradient(rgba(16, 13, 16, .3), rgba(16, 13, 16, .55));
+  }
+  @keyframes fundoIn { to { opacity: 1; } }
+  @keyframes lento { from { transform: scale(1); } to { transform: scale(1.07); } }
+  body:not(:is([data-tela="pergunta"], [data-tela="cena"])) .fundo { display: none; }
+  .stage { transition: opacity .6s ease; }
+  body.saindo .stage, body.saindo .fundo { opacity: 0; transition: opacity .6s ease; animation: none; }
+
+  .perg {
+    display: none; width: 100%; height: 100%;
+    flex-direction: column; align-items: center; min-height: 0; position: relative; z-index: 1;
+  }
+  body[data-lay="fundo"] .perg { height: auto; max-height: 100%; }
   body:is([data-tela="pergunta"], [data-tela="cena"]) .perg { display: flex; }
   body:is([data-tela="pergunta"], [data-tela="cena"]) .texto { display: none; }
-  body:is([data-tela="pergunta"], [data-tela="cena"]) .olho {
-    background: radial-gradient(ellipse at center, #2a0b15 0%, #12040a 48%, #000 80%);
+  body:is([data-tela="pergunta"], [data-tela="cena"]) .olho { background: var(--preto); }
+
+  .perg .faixa {
+    flex: 0 0 calc(var(--img, 40) * 1%); width: 100%; min-height: 0;
+    background-size: cover; background-position: center; border-radius: calc(var(--u) * 1);
+    -webkit-mask-image: linear-gradient(#000 58%, transparent 100%);
+    mask-image: linear-gradient(#000 58%, transparent 100%);
+    opacity: 0; animation: fundoIn 1.8s ease forwards;
+  }
+  .perg .corpo { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  body[data-lay="fundo"] .perg .corpo { flex: none; overflow: visible; }
+  .perg .cont {
+    width: 100%; display: flex; flex-direction: column; align-items: center; text-align: center;
+    gap: calc(var(--u) * 2 * var(--f, 1));
+  }
+  body:is([data-cor="dourada"], [data-cor="vermelha"], [data-cor="preta"])[data-lay="fundo"] .perg .cont {
+    padding: calc(var(--u) * 3.5 * var(--f, 1)); background: rgba(16, 13, 16, .6);
+    border: 1px solid rgba(184, 149, 97, .28); border-radius: calc(var(--u) * 1);
   }
 
-  .perg .an {
-    opacity: 0; transform: translateY(calc(var(--u) * 1.5));
-    animation: sobe .8s ease forwards;
-  }
+  .perg .an { opacity: 0; transform: translateY(calc(var(--u) * 1.5)); animation: sobe .9s ease forwards; }
   @keyframes sobe { to { opacity: 1; transform: none; } }
-  @keyframes brilho {
-    0%, 100% { box-shadow: 0 0 6px rgba(212, 175, 55, .3); }
-    50% { box-shadow: 0 0 22px rgba(212, 175, 55, .85); }
-  }
+  @keyframes pulso { 0%, 100% { opacity: .65; } 50% { opacity: 1; } }
 
   .perg .rot {
-    font-size: calc(var(--u) * 2.8 * var(--f, 1)); letter-spacing: .38em;
-    text-transform: uppercase; color: #b8942f;
+    font-family: var(--sans); font-weight: 500; font-size: calc(var(--u) * 2.5 * var(--f, 1));
+    letter-spacing: .38em; text-transform: uppercase; color: var(--ouro);
   }
-  .perg .filete {
-    width: calc(var(--u) * 22); height: 1px;
-    background: linear-gradient(90deg, transparent, #d4af37, transparent);
-  }
+  .perg .filete { width: calc(var(--u) * 16); height: 1px; background: linear-gradient(90deg, transparent, var(--ouro), transparent); }
   .perg .tit {
-    font-size: calc(var(--u) * 9 * var(--f, 1)); line-height: 1.1; color: #d4af37;
-    letter-spacing: .02em; overflow-wrap: anywhere;
-    text-shadow: 0 0 calc(var(--u) * 3) rgba(212, 175, 55, .35);
+    font-family: var(--serif); font-weight: 500; font-size: calc(var(--u) * 9 * var(--f, 1)); line-height: 1.05;
+    color: var(--champ); letter-spacing: .01em; overflow-wrap: anywhere;
+    text-shadow: 0 0 calc(var(--u) * 3) rgba(184, 149, 97, .35);
   }
+  .perg .sub { font-family: var(--serif); font-style: italic; font-weight: 500; font-size: calc(var(--u) * 5.6 * var(--f, 1)); color: var(--ouro); }
   .perg .nar {
-    font-style: italic; font-size: calc(var(--u) * 4.3 * var(--f, 1)); line-height: 1.35;
-    color: #d8cfc4; max-width: 94%; overflow-wrap: anywhere;
+    font-family: var(--serif); font-style: italic; font-weight: 500; font-size: calc(var(--u) * 5.4 * var(--f, 1)); line-height: 1.3;
+    color: var(--champ); max-width: 94%; overflow-wrap: anywhere;
   }
   .perg .pts {
-    padding: calc(var(--u) * 1) calc(var(--u) * 4);
-    border: 1.5px solid #f0d77a; border-radius: 999px;
-    background: linear-gradient(90deg, #b8942f, #f0d77a, #b8942f);
-    color: #1a0a10; font-weight: 700; letter-spacing: .14em;
-    font-size: calc(var(--u) * 4 * var(--f, 1));
-    animation: sobe .8s ease forwards, brilho 2.4s ease-in-out infinite;
+    font-family: var(--sans); font-weight: 500; letter-spacing: .3em; color: var(--ouro);
+    font-size: calc(var(--u) * 3.1 * var(--f, 1));
+    padding: calc(var(--u) * .7) calc(var(--u) * 4);
+    border-top: 1px solid var(--ouro); border-bottom: 1px solid var(--ouro);
   }
   .perg .q {
-    font-size: calc(var(--u) * 5.6 * var(--f, 1)); line-height: 1.25;
-    color: #f4ede4; overflow-wrap: anywhere;
-    text-shadow: 0 0 calc(var(--u) * 3) rgba(212, 175, 55, .25);
+    font-family: var(--sans); font-weight: 300; font-size: calc(var(--u) * 4.2 * var(--f, 1)); line-height: 1.4;
+    color: var(--champ); overflow-wrap: anywhere;
   }
-  .perg .ops {
-    width: 100%; display: flex; flex-direction: column;
-    gap: calc(var(--u) * 1.8 * var(--f, 1));
-  }
+  .perg .ops { width: 100%; display: flex; flex-direction: column; gap: calc(var(--u) * 1.6 * var(--f, 1)); }
   .perg .op {
-    display: flex; align-items: center; text-align: left;
-    gap: calc(var(--u) * 3 * var(--f, 1));
-    padding: calc(var(--u) * 1.8 * var(--f, 1)) calc(var(--u) * 3 * var(--f, 1));
-    border: 1px solid rgba(212, 175, 55, .55);
-    border-radius: calc(var(--u) * 2);
-    background: linear-gradient(90deg, rgba(107, 29, 46, .7), rgba(26, 10, 16, .65));
-    box-shadow: 0 0 calc(var(--u) * 3) rgba(163, 24, 47, .25);
-    opacity: 0; transform: translateY(calc(var(--u) * 2));
-    animation: sobe .7s ease forwards;
-    transition: border-color .4s ease, box-shadow .4s ease, background .4s ease, opacity .4s ease;
+    display: flex; align-items: center; text-align: left; gap: calc(var(--u) * 3 * var(--f, 1));
+    padding: calc(var(--u) * 1.6 * var(--f, 1)) calc(var(--u) * 3 * var(--f, 1));
+    border: 1px solid rgba(184, 149, 97, .35); border-radius: calc(var(--u) * .7);
+    background: rgba(16, 13, 16, .55);
+    opacity: 0; transform: translateY(calc(var(--u) * 2)); animation: sobe .8s ease forwards;
+    transition: border-color .5s ease, background .5s ease, box-shadow .5s ease, opacity .5s ease;
+  }
+  .perg .op .l {
+    flex: none; width: calc(var(--u) * 4 * var(--f, 1)); text-align: center;
+    font-family: var(--serif); font-weight: 600; color: var(--ouro); font-size: calc(var(--u) * 5 * var(--f, 1));
+  }
+  .perg .op .t {
+    font-family: var(--sans); font-weight: 400; font-size: calc(var(--u) * 3.5 * var(--f, 1)); line-height: 1.35;
+    color: var(--champ); overflow-wrap: anywhere;
   }
   .perg .ops.sl .op { justify-content: center; text-align: center; }
   .perg .ops.sl .l { display: none; }
-  .perg .ops.sl .t { letter-spacing: .2em; text-transform: uppercase; }
-  .perg .op .l {
-    flex: none;
-    width: calc(var(--u) * 6.5 * var(--f, 1)); height: calc(var(--u) * 6.5 * var(--f, 1));
-    border: 1.5px solid #d4af37; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    color: #d4af37; font-size: calc(var(--u) * 3.6 * var(--f, 1));
-  }
-  .perg .op .t {
-    font-size: calc(var(--u) * 4.4 * var(--f, 1)); line-height: 1.2;
-    color: #f4ede4; overflow-wrap: anywhere;
-  }
-  .perg .op.sel {
-    border-color: #f0d77a;
-    background: linear-gradient(90deg, rgba(212, 175, 55, .45), rgba(107, 29, 46, .85));
-    box-shadow: 0 0 calc(var(--u) * 4) rgba(212, 175, 55, .7);
-  }
-  .perg .op.certa {
-    border-color: #6fdc8c; box-shadow: 0 0 calc(var(--u) * 4) rgba(111, 220, 140, .6);
-  }
-  .perg .op.certa .l { border-color: #6fdc8c; color: #6fdc8c; }
-  .perg .op.errada {
-    border-color: #e0344f; opacity: .75; box-shadow: 0 0 calc(var(--u) * 4) rgba(224, 52, 79, .6);
-  }
+  .perg .ops.sl .t { letter-spacing: .22em; text-transform: uppercase; }
+  .perg .ops.sl .op.longo { text-align: left; justify-content: flex-start; }
+  .perg .ops.sl .op.longo .t { letter-spacing: .02em; text-transform: none; }
+  .perg .ops.lado { flex-direction: row; }
+  .perg .ops.lado .op { flex: 1; justify-content: center; }
+  .perg .op.sel { border-color: var(--champ); background: rgba(233, 223, 211, .1); }
+  .perg .op.certa { border-color: var(--ouro); background: rgba(184, 149, 97, .16); box-shadow: 0 0 calc(var(--u) * 3) rgba(184, 149, 97, .45); }
+  .perg .op.errada { opacity: .4; }
   .perg .op.errada .t { text-decoration: line-through; }
   .perg .cta {
-    padding: calc(var(--u) * 1.4) calc(var(--u) * 5);
-    border: 1px solid #d4af37; border-radius: 999px;
-    color: #d4af37; letter-spacing: .28em; text-transform: uppercase;
-    font-size: calc(var(--u) * 3.4 * var(--f, 1));
-    animation: sobe .8s ease forwards, brilho 2.4s ease-in-out infinite;
+    font-family: var(--sans); font-weight: 500; letter-spacing: .3em; text-transform: uppercase;
+    font-size: calc(var(--u) * 2.8 * var(--f, 1)); color: var(--ouro);
+    padding-bottom: calc(var(--u) * .6); border-bottom: 1px solid var(--ouro);
+    animation: sobe .9s ease forwards, pulso 3s ease-in-out 1s infinite;
   }
 
-  /* ---------- Cartas: escolha e identidade de cada cor ---------- */
+  /* Cartas */
   .perg .cards { display: flex; gap: calc(var(--u) * 3 * var(--f, 1)); justify-content: center; width: 100%; }
   .perg .carta {
-    flex: 0 1 calc(var(--u) * 24 * var(--f, 1)); aspect-ratio: 3 / 4;
-    border-radius: calc(var(--u) * 2); border: 1.5px solid;
+    flex: 0 1 calc(var(--u) * 22 * var(--f, 1)); aspect-ratio: 3 / 4;
+    border-radius: calc(var(--u) * 1); border: 1px solid;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: calc(var(--u) * 1.5 * var(--f, 1));
   }
-  .perg .carta .sim { font-size: calc(var(--u) * 9 * var(--f, 1)); line-height: 1; }
-  .perg .carta .nm { font-size: calc(var(--u) * 2.8 * var(--f, 1)); letter-spacing: .25em; text-transform: uppercase; }
-  .perg .carta.c-dourada { background: linear-gradient(160deg, #6b5316, #d4af37 45%, #6b5316); border-color: #f0d77a; color: #2a1d04; }
-  .perg .carta.c-vermelha { background: linear-gradient(160deg, #4a0a16, #b3203a 50%, #4a0a16); border-color: #e0344f; color: #f4ede4; }
-  .perg .carta.c-preta {
-    background: linear-gradient(160deg, #050505, #1c1c1c 50%, #050505); border-color: #cdb87a; color: #cdb87a;
-    box-shadow: 0 0 calc(var(--u) * 3) rgba(205, 184, 122, .35);
-  }
+  .perg .carta .sim { font-family: var(--serif); font-size: calc(var(--u) * 8 * var(--f, 1)); line-height: 1; }
+  .perg .carta .nm { font-family: var(--sans); font-weight: 500; font-size: calc(var(--u) * 2.4 * var(--f, 1)); letter-spacing: .3em; text-transform: uppercase; }
+  .perg .carta.c-dourada { background: linear-gradient(160deg, #2b2114, #b89561 50%, #3a2c18); border-color: var(--champ); color: var(--preto); }
+  .perg .carta.c-vermelha { background: linear-gradient(160deg, #35121e, #711f35 55%, #35121e); border-color: var(--ouro); color: var(--champ); }
+  .perg .carta.c-preta { background: linear-gradient(160deg, #0a080a, #1b161b 55%, #0a080a); border-color: var(--ouro); color: var(--ouro); }
 
-  .perg.revela { animation: revela 1.1s ease both; }
-  @keyframes revela {
-    from { opacity: 0; filter: blur(10px); transform: scale(.94); }
-    to { opacity: 1; filter: none; transform: none; }
-  }
+  .perg.revela { animation: revela 1.2s ease both; }
+  @keyframes revela { from { opacity: 0; filter: blur(8px); } to { opacity: 1; filter: none; } }
 
-  body[data-cor="dourada"] .perg .tit { color: #f0d77a; }
+  /* Identidade de cada carta (sempre dentro da paleta) */
+  body[data-cor="vermelha"] .perg .cont { border-color: rgba(113, 31, 53, .95); box-shadow: 0 0 calc(var(--u) * 4) rgba(113, 31, 53, .55); }
+  body[data-cor="vermelha"] .perg .filete { background: linear-gradient(90deg, transparent, #a8435c, transparent); }
+  body[data-cor="preta"] .perg .cont { border-color: rgba(233, 223, 211, .3); }
+  body[data-cor="dourada"] .perg .tit { color: var(--ouro); }
 
-  body[data-cor="vermelha"] .perg .tit { color: #e0344f; text-shadow: 0 0 calc(var(--u) * 3) rgba(224, 52, 79, .45); }
-  body[data-cor="vermelha"] .perg .rot { color: #c0293f; }
-  body[data-cor="vermelha"] .perg .filete { background: linear-gradient(90deg, transparent, #e0344f, transparent); }
-  body[data-cor="vermelha"] .perg .op {
-    border-color: rgba(224, 52, 79, .65);
-    background: linear-gradient(90deg, rgba(120, 12, 30, .75), rgba(26, 10, 16, .65));
+  /* ---------- Abertura ---------- */
+  body[data-modo="abertura"] .perg .tit {
+    font-size: calc(var(--u) * 14 * var(--f, 1)); letter-spacing: .4em; padding-left: .4em; font-weight: 500;
+    animation: tituloIn 4.2s ease .6s both, luz 6s ease-in-out 5s infinite;
   }
-  body:is([data-tela="pergunta"], [data-tela="cena"])[data-cor="vermelha"] .olho {
-    background: radial-gradient(ellipse at center, #3a0710 0%, #160308 50%, #000 82%);
-  }
+  @keyframes tituloIn { from { opacity: 0; letter-spacing: .9em; filter: blur(8px); } to { opacity: 1; letter-spacing: .4em; filter: none; } }
+  @keyframes luz { 0%, 100% { text-shadow: 0 0 calc(var(--u) * 2) rgba(184, 149, 97, .3); } 50% { text-shadow: 0 0 calc(var(--u) * 6) rgba(233, 223, 211, .6); } }
+  body[data-modo="abertura"] .perg .nar { font-size: calc(var(--u) * 5.2 * var(--f, 1)); animation: sobe 2.2s ease 3.6s forwards; }
 
-  body[data-cor="preta"] .perg .rot { color: #cdb87a; }
-  body[data-cor="preta"] .perg .filete { background: linear-gradient(90deg, transparent, #cdb87a, transparent); }
-  body[data-cor="preta"] .perg .tit {
-    background: linear-gradient(100deg, #8c7a4a, #f4ede4 30%, #cdb87a 50%, #f4ede4 70%, #8c7a4a);
-    background-size: 200% 100%;
-    -webkit-background-clip: text; background-clip: text;
-    color: transparent; -webkit-text-fill-color: transparent; text-shadow: none;
-    animation: sobe .8s ease forwards, brilhoTit 4s linear infinite;
+  /* ---------- Presente misterioso ---------- */
+  .perg .gift { width: calc(var(--u) * 36 * var(--f, 1)); opacity: 0; animation: presenteIn 4.5s ease forwards; }
+  .perg .gift svg { width: 100%; height: auto; display: block; }
+  @keyframes presenteIn {
+    0% { opacity: 0; transform: translateY(calc(var(--u) * 2)) scale(.92); filter: blur(10px); }
+    55% { opacity: 1; filter: blur(0); }
+    100% { opacity: 1; transform: none; filter: none; }
   }
-  @keyframes brilhoTit { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-  body[data-cor="preta"] .perg .op {
-    border-color: rgba(205, 184, 122, .7);
-    background: linear-gradient(90deg, rgba(34, 34, 34, .92), rgba(10, 10, 10, .85));
-    box-shadow: 0 0 calc(var(--u) * 3) rgba(205, 184, 122, .2);
-  }
-  body:is([data-tela="pergunta"], [data-tela="cena"])[data-cor="preta"] .olho {
-    background: radial-gradient(ellipse at center, #161616 0%, #070707 55%, #000 85%);
-  }
+  .perg .gift .laco { animation: pulso 4s ease-in-out 4.5s infinite; }
 
-  /* Pontuação visível (vantagem Visão de Progresso) */
+  /* ---------- Revelação de cada perfil (as cores só aparecem aqui) ---------- */
+  body[data-modo="perfil"] .perg .tit { font-size: calc(var(--u) * 9 * var(--f, 1)); }
+  body[data-modo="perfil"] .perg .nar { font-size: calc(var(--u) * 4.6 * var(--f, 1)); }
+  body[data-modo="perfil"] .perg .q { font-size: calc(var(--u) * 3.2 * var(--f, 1)); opacity: .8; }
+  body[data-perfil="rainha"] .perg .tit { color: var(--champ); text-shadow: 0 0 calc(var(--u) * 5) rgba(184, 149, 97, .7); }
+  body[data-perfil="rainha"] .perg .sub { color: var(--ouro); }
+  body[data-perfil="submissa"] .perg .tit { color: var(--champ); text-shadow: 0 0 calc(var(--u) * 5) rgba(168, 67, 92, .85); }
+  body[data-perfil="submissa"] .perg .sub { color: #c4697f; }
+  body[data-perfil="submissa"] .perg .rot { color: #c4697f; }
+  body[data-perfil="submissa"] .perg .filete { background: linear-gradient(90deg, transparent, #a8435c, transparent); }
+
+  /* Avanço discreto (vantagem Visão de Progresso) */
   .hud {
     display: none; position: absolute; top: calc(var(--u) * 4); right: calc(var(--u) * 14);
-    color: #d4af37; font-size: calc(var(--u) * 3.6); letter-spacing: .1em; opacity: .9; z-index: 3;
+    font-family: var(--sans); color: var(--champ); font-size: calc(var(--u) * 2.6); letter-spacing: .18em;
+    text-transform: uppercase; opacity: .6; z-index: 3;
   }
   .hud.on { display: block; }
 
@@ -316,7 +328,7 @@
     </ul>
     <button id="btnSom" class="sec">Testar som</button>
     <button id="btnVR">Ativar modo VR</button>
-    <button id="btnNormal" class="sec">Tela normal (teste)</button>
+    <button id="btnNormal" class="sec">Tela única (Quest, Rift ou teste)</button>
     <button id="btnTrocar" class="sec">Trocar código</button>
   </div>
 </div>
@@ -429,16 +441,164 @@ try {
 // ---------- Cenas e desafios ----------
 const ehCena = () => ["pergunta", "cena"].includes(document.body.dataset.tela);
 
+// ---------- Imagens ----------
+// Para usar fotos reais: coloque imagens/<nome>.jpg no repositório (ex.: imagens/velas.jpg).
+// Se a foto não existir, aparece uma cena gerada, na mesma paleta.
+const TEMA = {
+  velas: "velas", taca: "taca", luz: "luz", cortina: "cortina", seda: "seda", veludo: "veludo",
+  ouro: "ouro", brasa: "brasa", misterio: "misterio", rainha: "rainha", submissa: "submissa",
+  abertura: "abertura", presente: "veludo", quarto: "seda", espelho: "cortina", olhar: "misterio",
+  escuro: "misterio", fase1: "velas", fase2: "seda", fase3: "brasa", fase4: "veludo", fase5: "ouro"
+};
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function bokeh(seed, n, cores, x0, x1, y0, y1, rmin, rmax, amin, amax) {
+  const r = rng(seed);
+  let s = "";
+  for (let i = 0; i < n; i++) {
+    const c = cores[Math.floor(r() * cores.length)];
+    s += `<circle cx="${(x0 + r() * (x1 - x0)).toFixed(0)}" cy="${(y0 + r() * (y1 - y0)).toFixed(0)}" r="${(rmin + r() * (rmax - rmin)).toFixed(1)}" fill="${c}" opacity="${(amin + r() * (amax - amin)).toFixed(2)}"/>`;
+  }
+  return s;
+}
+const CORES = ["#E9DFD3", "#B89561", "#B89561", "#711F35"];
+const GERADOR = {
+  velas: () => `
+    <defs><radialGradient id="g" cx="68%" cy="64%" r="65%"><stop offset="0" stop-color="#711F35" stop-opacity=".9"/><stop offset=".5" stop-color="#35121E" stop-opacity=".7"/><stop offset="1" stop-color="#100D10" stop-opacity="0"/></radialGradient>
+    <radialGradient id="f"><stop offset="0" stop-color="#fff3d8"/><stop offset=".35" stop-color="#B89561"/><stop offset="1" stop-color="#B89561" stop-opacity="0"/></radialGradient>
+    <linearGradient id="c" x1="0" x2="1"><stop offset="0" stop-color="#B89561" stop-opacity=".6"/><stop offset=".5" stop-color="#E9DFD3" stop-opacity=".85"/><stop offset="1" stop-color="#B89561" stop-opacity=".5"/></linearGradient></defs>
+    <rect width="800" height="400" fill="url(#g)"/>
+    <g filter="url(#bb)">${bokeh(11, 22, CORES, 60, 780, 20, 330, 12, 34, .12, .4)}</g>
+    ${[[520, 300], [610, 270], [700, 320]].map(([x, y]) => `<circle cx="${x}" cy="${y - 20}" r="70" fill="url(#f)" opacity=".5" filter="url(#bb)"/><rect x="${x - 8}" y="${y}" width="16" height="${400 - y}" fill="url(#c)"/><ellipse cx="${x}" cy="${y - 14}" rx="5" ry="12" fill="#fff3d8"/>`).join("")}`,
+  taca: () => `
+    <defs><radialGradient id="g" cx="70%" cy="50%" r="60%"><stop offset="0" stop-color="#711F35" stop-opacity=".75"/><stop offset="1" stop-color="#100D10" stop-opacity="0"/></radialGradient></defs>
+    <rect width="800" height="400" fill="url(#g)"/>
+    <g filter="url(#bb)">${bokeh(23, 18, CORES, 40, 780, 20, 380, 14, 36, .1, .32)}</g>
+    <g transform="translate(140 -55) scale(.88)" fill="none" stroke="#E9DFD3" stroke-width="2" stroke-linecap="round" opacity=".9">
+      <ellipse cx="560" cy="150" rx="62" ry="9"/>
+      <path d="M498 150 C498 218 535 248 560 248 C585 248 622 218 622 150" fill="rgba(233,223,211,.07)"/>
+      <path d="M506 186 C510 220 540 244 560 244 C580 244 610 220 614 186 Z" fill="rgba(184,149,97,.5)" stroke="none"/>
+      <path d="M560 248 V332 M520 338 Q560 328 600 338" />
+      <ellipse cx="560" cy="338" rx="42" ry="7"/>
+    </g>`,
+  luz: () => `
+    <defs><linearGradient id="b2" x1="1" x2="0"><stop offset="0" stop-color="#E9DFD3" stop-opacity=".32"/><stop offset="1" stop-color="#B89561" stop-opacity="0"/></linearGradient></defs>
+    <polygon points="600,60 -40,-60 -40,460 600,350" fill="url(#b2)"/>
+    <polygon points="600,45 700,70 700,345 600,368" fill="#1a1217" stroke="#B89561" stroke-opacity=".5"/>
+    <rect x="598" y="40" width="6" height="330" fill="#E9DFD3" opacity=".8"/>
+    <g>${bokeh(31, 40, ["#E9DFD3", "#B89561"], 40, 600, 40, 360, 1, 3, .2, .8)}</g>`,
+  cortina: () => `
+    <defs><linearGradient id="d" x1="0" x2="1"><stop offset="0" stop-color="#0b090b"/><stop offset=".38" stop-color="#711F35"/><stop offset=".62" stop-color="#35121E"/><stop offset="1" stop-color="#0b090b"/></linearGradient></defs>
+    ${Array.from({ length: 8 }, (_, i) => `<rect x="${-40 + i * 120}" y="0" width="150" height="400" fill="url(#d)" opacity="${i % 2 ? .95 : .72}"/>`).join("")}
+    <ellipse cx="400" cy="200" rx="230" ry="120" fill="#B89561" opacity=".2" filter="url(#bb)"/>`,
+  seda: () => `
+    <defs><linearGradient id="s1" x1="0" x2="1"><stop offset="0" stop-color="#35121E"/><stop offset=".5" stop-color="#711F35"/><stop offset="1" stop-color="#35121E"/></linearGradient></defs>
+    <path d="M0 250 C150 170 260 330 420 240 S700 190 800 260 L800 400 L0 400Z" fill="url(#s1)" opacity=".85"/>
+    <path d="M0 250 C150 170 260 330 420 240 S700 190 800 260" fill="none" stroke="#B89561" stroke-opacity=".6" stroke-width="1.6"/>
+    <path d="M0 310 C170 250 300 380 470 300 S720 260 800 320 L800 400 L0 400Z" fill="#100D10" opacity=".65"/>
+    <path d="M0 310 C170 250 300 380 470 300 S720 260 800 320" fill="none" stroke="#E9DFD3" stroke-opacity=".3" stroke-width="1.2"/>
+    <ellipse cx="520" cy="150" rx="200" ry="90" fill="#B89561" opacity=".16" filter="url(#bb)"/>`,
+  veludo: () => `
+    <defs><radialGradient id="g" cx="50%" cy="25%" r="75%"><stop offset="0" stop-color="#35121E" stop-opacity=".9"/><stop offset="1" stop-color="#100D10" stop-opacity="0"/></radialGradient></defs>
+    <rect width="800" height="400" fill="url(#g)"/>
+    <ellipse cx="400" cy="120" rx="200" ry="70" fill="#E9DFD3" opacity=".08" filter="url(#bb)"/>
+    <g>${bokeh(41, 26, ["#B89561", "#E9DFD3"], 0, 800, 0, 400, 1, 2.6, .2, .7)}</g>`,
+  ouro: () => `
+    <defs><radialGradient id="g" cx="50%" cy="0%" r="90%"><stop offset="0" stop-color="#B89561" stop-opacity=".45"/><stop offset="1" stop-color="#100D10" stop-opacity="0"/></radialGradient></defs>
+    <rect width="800" height="400" fill="url(#g)"/>
+    <g>${bokeh(53, 60, ["#B89561", "#E9DFD3"], 0, 800, 0, 400, 1, 3, .2, .85)}</g>`,
+  brasa: () => `
+    <ellipse cx="400" cy="430" rx="520" ry="170" fill="#711F35" opacity=".85" filter="url(#bb)"/>
+    <ellipse cx="400" cy="440" rx="260" ry="90" fill="#B89561" opacity=".35" filter="url(#bb)"/>
+    <g>${bokeh(61, 46, ["#E9DFD3", "#B89561", "#B89561"], 40, 760, 120, 390, 1, 2.8, .25, .9)}</g>`,
+  misterio: () => `
+    ${[[200, 250, 220, 50], [520, 200, 260, 60], [660, 320, 200, 45], [330, 340, 240, 40], [90, 120, 160, 40]].map(([x, y, rx, ry], i) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#E9DFD3" opacity="${.05 + (i % 3) * .02}" filter="url(#bb)"/>`).join("")}
+    <path d="M60 330 Q400 270 740 330" fill="none" stroke="#B89561" stroke-opacity=".45" stroke-width="1.2"/>
+    <g>${bokeh(71, 18, ["#B89561"], 0, 800, 0, 400, 1, 2, .2, .6)}</g>`,
+  rainha: () => `
+    <defs><radialGradient id="g" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#711F35" stop-opacity=".8"/><stop offset="1" stop-color="#100D10" stop-opacity="0"/></radialGradient>
+    <linearGradient id="o" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9DFD3"/><stop offset="1" stop-color="#B89561"/></linearGradient></defs>
+    <rect width="800" height="400" fill="url(#g)"/>
+    ${[-3, -2, -1, 0, 1, 2, 3].map((k) => `<polygon points="400,-20 ${400 + k * 160 - 30},420 ${400 + k * 160 + 30},420" fill="#B89561" opacity=".07"/>`).join("")}
+    <ellipse cx="400" cy="210" rx="150" ry="90" fill="#B89561" opacity=".3" filter="url(#bb)"/>
+    <path d="M300 300 L284 170 L350 236 L400 140 L450 236 L516 170 L500 300 Z" fill="url(#o)" fill-opacity=".22" stroke="#E9DFD3" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M292 322 H508" stroke="#B89561" stroke-width="3"/>
+    ${[[284, 170], [400, 140], [516, 170]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="#E9DFD3"/>`).join("")}
+    <g>${bokeh(81, 34, ["#E9DFD3", "#B89561"], 0, 800, 0, 400, 1, 2.6, .2, .8)}</g>`,
+  submissa: () => `
+    <defs><radialGradient id="g" cx="50%" cy="50%" r="65%"><stop offset="0" stop-color="#711F35" stop-opacity=".95"/><stop offset=".6" stop-color="#35121E" stop-opacity=".7"/><stop offset="1" stop-color="#100D10" stop-opacity="0"/></radialGradient></defs>
+    <rect width="800" height="400" fill="url(#g)"/>
+    <ellipse cx="400" cy="220" rx="140" ry="80" fill="#E9DFD3" opacity=".12" filter="url(#bb)"/>
+    <path d="M250 120 Q400 270 550 120" fill="none" stroke="#100D10" stroke-width="26" stroke-linecap="round"/>
+    <path d="M250 120 Q400 270 550 120" fill="none" stroke="#B89561" stroke-opacity=".7" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="400" cy="218" r="15" fill="none" stroke="#E9DFD3" stroke-width="3"/>
+    <path d="M400 233 Q408 310 396 390" fill="none" stroke="#B89561" stroke-width="2.6" stroke-opacity=".85"/>
+    <g>${bokeh(91, 24, ["#E9DFD3", "#B89561", "#711F35"], 0, 800, 0, 400, 1, 3, .2, .7)}</g>`,
+  abertura: () => `
+    <defs><radialGradient id="g" cx="50%" cy="50%" r="55%"><stop offset="0" stop-color="#711F35" stop-opacity=".7"/><stop offset=".55" stop-color="#35121E" stop-opacity=".5"/><stop offset="1" stop-color="#100D10" stop-opacity="0"/></radialGradient></defs>
+    <rect width="800" height="400" fill="url(#g)"/>
+    <g>${bokeh(101, 30, ["#B89561", "#E9DFD3"], 0, 800, 0, 400, 1, 2.4, .15, .6)}</g>`
+};
+function cenaSvg(tema) {
+  const f = GERADOR[tema] || GERADOR.velas;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice"><defs><filter id="bb" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="22"/></filter></defs><rect width="800" height="400" fill="#100D10"/>${f()}</svg>`;
+}
+const cacheImg = {};
+function fundoCss(chave) {
+  const k = /^[a-z0-9]{1,20}$/.test(String(chave || "")) ? chave : "velas";
+  if (!cacheImg[k]) cacheImg[k] = `url("imagens/${k}.jpg"), url("data:image/svg+xml;utf8,${encodeURIComponent(cenaSvg(TEMA[k] || "velas"))}")`;
+  return cacheImg[k];
+}
+
+const PRESENTE_SVG = `<svg viewBox="0 0 200 210" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="vb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a2127"/><stop offset="1" stop-color="#0a080a"/></linearGradient>
+    <linearGradient id="fi" x1="0" x2="1"><stop offset="0" stop-color="#8a6b3c"/><stop offset=".5" stop-color="#E9DFD3"/><stop offset="1" stop-color="#8a6b3c"/></linearGradient>
+    <radialGradient id="hz" cx="50%" cy="100%" r="80%"><stop offset="0" stop-color="#E9DFD3" stop-opacity=".35"/><stop offset="1" stop-color="#E9DFD3" stop-opacity="0"/></radialGradient>
+  </defs>
+  <polygon points="100,0 20,200 180,200" fill="url(#hz)"/>
+  <ellipse cx="100" cy="196" rx="70" ry="8" fill="#000" opacity=".6"/>
+  <rect x="38" y="104" width="124" height="88" rx="3" fill="url(#vb)" stroke="#B89561" stroke-opacity=".6"/>
+  <rect x="30" y="84" width="140" height="28" rx="3" fill="url(#vb)" stroke="#B89561" stroke-opacity=".7"/>
+  <rect x="91" y="84" width="18" height="108" fill="url(#fi)"/>
+  <g class="laco">
+    <path d="M100 82 C70 40 40 56 62 78 C74 88 92 84 100 82Z" fill="none" stroke="url(#fi)" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M100 82 C130 40 160 56 138 78 C126 88 108 84 100 82Z" fill="none" stroke="url(#fi)" stroke-width="7" stroke-linejoin="round"/>
+    <circle cx="100" cy="82" r="8" fill="url(#fi)"/>
+  </g>
+</svg>`;
+
 function ajustarPergunta() {
   const p = document.querySelector(".olho.esq .perg");
   const st = document.querySelector(".olho.esq .stage");
   if (!p || !st || !ehCena()) return;
+  const split = document.body.dataset.lay === "split";
+  const corpo = p.querySelector(".corpo");
+  const cont = p.querySelector(".cont");
+  if (!corpo || !cont) return;
   const todos = document.querySelectorAll(".perg");
-  let f = 1;
-  todos.forEach((x) => x.style.setProperty("--f", f));
-  while (f > 0.45 && p.offsetHeight > st.clientHeight * 0.9) {
+  const defF = (f) => todos.forEach((x) => x.style.setProperty("--f", f));
+  const defImg = (i) => todos.forEach((x) => x.style.setProperty("--img", i));
+  const cabe = () => (split ? cont.offsetHeight <= corpo.clientHeight : p.offsetHeight <= st.clientHeight * 0.92);
+  // 1) tenta manter a imagem em ~40%; 2) se faltar espaço, a imagem diminui; 3) por fim, a letra
+  for (const im of split ? [40, 35, 30, 25, 20, 14] : [0]) {
+    defImg(im);
+    for (let f = 1; f >= 0.8; f = Math.round((f - 0.05) * 100) / 100) {
+      defF(f);
+      if (cabe()) return;
+    }
+  }
+  let f = 0.8;
+  while (f > 0.45 && !cabe()) {
     f = Math.round((f - 0.05) * 100) / 100;
-    todos.forEach((x) => x.style.setProperty("--f", f));
+    defF(f);
   }
 }
 window.addEventListener("resize", ajustarPergunta);
@@ -448,32 +608,73 @@ const NOMES_CARTAS = { dourada: "Dourada", vermelha: "Vermelha", preta: "Preta" 
 
 function montarPergunta(v) {
   const ops = Array.isArray(v.opcoes) ? v.opcoes : Object.values(v.opcoes || {});
+  const modo = v.modo || "";
+  const split = (modo === "perfil") || (v.tipo === "pergunta" && !v.cor && !v.fundo && !modo && !(v.cartas && v.cartas.length));
+  const chave = v.img
+    || (modo === "perfil" ? v.perfil : modo === "presente" ? "presente" : modo === "abertura" ? "abertura"
+      : (v.cartas && v.cartas.length) ? "veludo" : v.cor === "dourada" ? "ouro" : v.cor === "vermelha" ? "brasa" : v.cor === "preta" ? "misterio"
+        : v.tipo === "cena" ? "cortina" : "velas");
+  document.body.dataset.lay = split ? "split" : "fundo";
+  document.body.dataset.modo = modo;
+  document.body.dataset.perfil = modo === "perfil" ? (v.perfil || "") : "";
+
+  document.querySelectorAll(".olho").forEach((olho) => {
+    olho.querySelectorAll(".fundo").forEach((x) => x.remove());
+    if (!split) {
+      const f = document.createElement("div");
+      f.className = "fundo";
+      f.style.backgroundImage = fundoCss(chave);
+      olho.insertBefore(f, olho.firstChild);
+    }
+  });
+
   document.querySelectorAll(".perg").forEach((p) => {
     p.replaceChildren();
     p.style.setProperty("--f", 1);
+    p.style.setProperty("--img", 40);
     let d = 0.1;
+    if (split) {
+      const fx = document.createElement("div");
+      fx.className = "faixa";
+      fx.style.backgroundImage = fundoCss(chave);
+      p.appendChild(fx);
+    }
+    const corpo = document.createElement("div");
+    corpo.className = "corpo";
+    const cont = document.createElement("div");
+    cont.className = "cont";
+    corpo.appendChild(cont);
+    p.appendChild(corpo);
     const add = (cls, txt, passo) => {
       const e = document.createElement("div");
       e.className = "an " + cls;
       e.textContent = txt;
       e.style.animationDelay = d + "s";
       d += passo;
-      p.appendChild(e);
+      cont.appendChild(e);
       return e;
     };
+    if (modo === "presente") {
+      const g = document.createElement("div");
+      g.className = "gift";
+      g.innerHTML = PRESENTE_SVG;
+      cont.appendChild(g);
+      d = 3.2;
+    }
     if (v.rotulo) add("rot", v.rotulo, 0.35);
-    add("filete", "", 0.35);
+    if (modo !== "abertura") add("filete", "", 0.35);
     if (v.titulo) add("tit", v.titulo, 0.7);
+    if (v.subtitulo) add("sub", v.subtitulo, 0.6);
     if (v.pts) add("pts", v.pts, 0.6);
     if (v.narrativa) add("nar", v.narrativa, 1.3);
     if (v.texto) add("q", v.texto, 0.7);
 
     if (ops.length) {
       const box = document.createElement("div");
-      box.className = "ops" + (v.letras === false ? " sl" : "");
+      box.className = "ops" + (v.letras === false ? " sl" : "") + (v.lado ? " lado" : "");
       ops.forEach((txt, k) => {
         const o = document.createElement("div");
-        o.className = "op";
+        o.className = "op" + (String(txt).length > 40 ? " longo" : "");
         o.style.animationDelay = d + "s";
         d += 0.4;
         const l = document.createElement("div");
@@ -486,7 +687,7 @@ function montarPergunta(v) {
         o.appendChild(t);
         box.appendChild(o);
       });
-      p.appendChild(box);
+      cont.appendChild(box);
     }
     if (Array.isArray(v.cartas) && v.cartas.length) {
       const row = document.createElement("div");
@@ -506,7 +707,7 @@ function montarPergunta(v) {
         k.appendChild(n);
         row.appendChild(k);
       });
-      p.appendChild(row);
+      cont.appendChild(row);
     }
     if (v.cta) add("cta", v.cta, 0.4);
 
@@ -516,6 +717,7 @@ function montarPergunta(v) {
   });
   requestAnimationFrame(ajustarPergunta);
   setTimeout(ajustarPergunta, 300);
+  setTimeout(ajustarPergunta, 1200);
 }
 
 // Marcação feita pelo controlador (escolha dela e resposta certa)
@@ -536,12 +738,13 @@ function aplicarMarca() {
 // ---------- Desenho da tela ----------
 let timerContagem = null;
 
-function render(v) {
+function desenhar(v) {
   clearInterval(timerContagem);
   telaT = v.t || 0;
   document.body.dataset.tela = v.tipo || "";
   document.body.dataset.cor = v.cor || "";
   const els = document.querySelectorAll(".texto");
+  if (!(v.tipo === "pergunta" || v.tipo === "cena")) document.querySelectorAll(".fundo").forEach((x) => x.remove());
 
   if (v.tipo === "pergunta" || v.tipo === "cena") {
     els.forEach((el) => { el.textContent = ""; el.classList.remove("aparece"); });
@@ -581,6 +784,25 @@ function render(v) {
   });
 }
 
+// Transição suave (~0,6 s) entre cenas e perguntas; suspense e segurança entram na hora
+let tokenR = 0;
+function render(v) {
+  const cenaTipo = (t) => t === "pergunta" || t === "cena";
+  const suave = cenaTipo(document.body.dataset.tela) && cenaTipo(v.tipo) && !$("palco").hidden;
+  const tk = ++tokenR;
+  if (suave) {
+    document.body.classList.add("saindo");
+    setTimeout(() => {
+      if (tk !== tokenR) return;
+      document.body.classList.remove("saindo");
+      desenhar(v);
+    }, 650);
+  } else {
+    document.body.classList.remove("saindo");
+    desenhar(v);
+  }
+}
+
 // ---------- Tela cheia e tela acesa ----------
 async function telaCheia() {
   const el = document.documentElement;
@@ -613,11 +835,12 @@ async function entrarVR(comGesto = true) {
   if (comGesto) await telaCheia();
   manterAcesa();
 }
-function entrarNormal() {
+async function entrarNormal() {
   iniciarAudio();
   document.body.classList.remove("vr");
   localStorage.removeItem("entrenos_vr");
   mostrar("palco");
+  try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen(); } catch (e) { /* ignora */ }
   manterAcesa();
 }
 async function sairDoPalco() {
