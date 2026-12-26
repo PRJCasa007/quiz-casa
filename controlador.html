@@ -422,7 +422,12 @@ const montarTela = (r) => ({
   opcoes: r.opcoes || null,
   pts: r.pts || null,
   cta: r.cta || null,
-  letras: r.letras === false ? false : null
+  letras: r.letras === false ? false : null,
+  arte: r.arte || null,
+  icones: r.icones || null,
+  lado: r.lado || null,
+  modo: r.modo || null,
+  img: r.img || null
 });
 
 // Resumo do que ela verá (para o seu painel)
@@ -677,6 +682,7 @@ function podePular(cx) {
   if (cx.cor === "vermelha") return !cx.pulouVermelha && BANCO_VERMELHA.length > 1;
   return cx.mod === "decisao" || cx.mod === "leitura";
 }
+const ICONE_ACAO = (t) => (/^ACEITAR/.test(t) ? "aceitar" : /^PULAR/.test(t) ? "pular" : "recusar");
 function opcoesAcao(cx) {
   const o = ["ACEITAR"];
   if (podePular(cx)) o.push("PULAR");
@@ -708,22 +714,23 @@ function telaDesafio() {
   if (cx.cor === "preta") {
     const it = PRETA[cx.mod].itens[cx.item];
     if (cx.mod === "segredo") {
-      return { tipo: "pergunta", cor: "preta", letras: false, rotulo: "Carta Preta", titulo: it.titulo, narrativa: it.narrativa || null, texto: it.texto, opcoes: opcoesAcao(cx) };
+      return { tipo: "pergunta", cor: "preta", letras: false, rotulo: "Carta Preta", titulo: it.titulo, narrativa: it.narrativa || null, texto: it.texto, opcoes: opcoesAcao(cx), icones: opcoesAcao(cx).map(ICONE_ACAO) };
     }
     if (cx.mod === "decisao") {
-      return { tipo: "pergunta", cor: "preta", rotulo: "Carta Preta · Decisão", titulo: it.titulo, narrativa: null, texto: it.texto, opcoes: it.opcoes };
+      return { tipo: "pergunta", cor: "preta", rotulo: "Carta Preta · Decisão", titulo: it.titulo, narrativa: null, texto: it.texto, opcoes: it.opcoes, icones: it.icones || null };
     }
     return { tipo: "pergunta", cor: "preta", rotulo: "Carta Preta · Leitura", titulo: it.titulo, narrativa: null, texto: it.texto, opcoes: it.opcoes };
   }
   const it = bancoDe(cx)[cx.item];
-  return { tipo: "pergunta", cor: cx.cor, letras: false, rotulo: "Carta " + COR_NOME[cx.cor], titulo: it.titulo, narrativa: it.narrativa || null, texto: it.texto, opcoes: opcoesAcao(cx) };
+  return { tipo: "pergunta", cor: cx.cor, letras: false, rotulo: "Carta " + COR_NOME[cx.cor], titulo: it.titulo, narrativa: it.narrativa || null, texto: it.texto, opcoes: opcoesAcao(cx), icones: opcoesAcao(cx).map(ICONE_ACAO) };
 }
 function telaVantagem() {
   return {
     tipo: "pergunta", cor: "preta", rotulo: "Recompensa", titulo: "Escolha seu próximo poder",
     narrativa: "Você teve coragem de revelar, escolher ou descobrir algo que normalmente ficaria escondido. Agora, transforme essa coragem em vantagem.",
     texto: "",
-    opcoes: VANTAGENS.map((v) => v.nome + " · " + v.desc)
+    icones: VANTAGENS.map((v) => ({ inversao: "inversao", futuro: "olho", progresso: "progresso" }[v.id])),
+    opcoes: VANTAGENS.map((v) => v.nome)
   };
 }
 
@@ -1156,9 +1163,6 @@ async function perfilEscolheu(k) {
   const r = rodadaAtual();
   if (!estado.perfilResp) estado.perfilResp = {};
   estado.perfilResp[estado.i] = k;
-  marcaSel = k;
-  marcaCerta = null;
-  enviarMarca();
   registrar("Perfil · pergunta " + r.numPerfil + ": escolheu " + "AB"[k] + (r.pontua ? "" : " (neutra)"));
   salvarEstado();
   desenharPainel();
@@ -1190,20 +1194,28 @@ function desenharPerfil() {
 }
 
 const NOME_PAPEL = { rainha: "A Rainha", submissa: "A Submissa" };
+function telaPresente() {
+  return { tipo: "cena", modo: "presente", rotulo: VEREDITO.rotulo, titulo: VEREDITO.titulo };
+}
 function telaAnalise() {
-  return { tipo: "cena", cor: "dourada", rotulo: VEREDITO.rotulo, titulo: VEREDITO.titulo, narrativa: VEREDITO.analise[estado.vd.res] };
+  return { tipo: "cena", img: "veludo", rotulo: VEREDITO.rotulo, titulo: VEREDITO.titulo, narrativa: VEREDITO.analise[estado.vd.res] + " " + VEREDITO.convite };
 }
 function telaEscolhaPapel() {
-  return { tipo: "pergunta", cor: "dourada", letras: false, rotulo: VEREDITO.rotulo, titulo: "Escolha seu papel", narrativa: VEREDITO.convite, texto: "", opcoes: VEREDITO.opcoes };
+  return { tipo: "pergunta", fundo: true, img: "veludo", letras: false, rotulo: VEREDITO.rotulo, titulo: "Escolha seu papel", narrativa: null, texto: "Escolha qual papel deseja viver agora:", opcoes: VEREDITO.opcoes };
 }
 function telaPapelConfirmado() {
-  return { tipo: "cena", cor: "dourada", rotulo: "Papel confirmado", titulo: NOME_PAPEL[estado.perfil], narrativa: VEREDITO.confirmacao[estado.perfil] };
+  const pf = VEREDITO.perfis[estado.perfil];
+  return { tipo: "cena", modo: "perfil", perfil: estado.perfil, rotulo: "Papel confirmado", titulo: pf.nome, subtitulo: pf.sub, narrativa: pf.desc, texto: VEREDITO.confirmacao[estado.perfil] };
 }
 function entrarVeredito() {
-  if (!estado.vd || estado.vd.i !== estado.i) estado.vd = { i: estado.i, etapa: "analise", res: resultadoPerfil() };
+  if (!estado.vd || estado.vd.i !== estado.i) estado.vd = { i: estado.i, etapa: "presente", res: resultadoPerfil() };
   salvarEstado();
   const e = estado.vd.etapa;
-  return e === "analise" ? telaAnalise() : e === "escolha" ? telaEscolhaPapel() : telaPapelConfirmado();
+  return e === "presente" ? telaPresente() : e === "analise" ? telaAnalise() : e === "escolha" ? telaEscolhaPapel() : telaPapelConfirmado();
+}
+async function vdRevelarPresente() {
+  estado.vd.etapa = "analise";
+  return passo(telaAnalise());
 }
 async function vdMostrarEscolha() {
   estado.vd.etapa = "escolha";
@@ -1243,8 +1255,11 @@ function desenharVd() {
   const p = placar();
   const sug = vd.res === "empate" ? "empate" : NOME_PAPEL[vd.res];
   const cab = "Resultado do jogo (só você vê): Rainha " + p.r + " x Submissa " + p.s + " → " + sug + ". É só um espelho: a escolha é livre.";
-  if (vd.etapa === "analise") {
-    $("vdInfo").textContent = cab + " Ela está lendo a análise. Quando terminar, mostre a escolha do presente.";
+  if (vd.etapa === "presente") {
+    $("vdInfo").textContent = cab + " O presente está na tela dela. Deixe a expectativa crescer e toque para revelar a análise.";
+    btn("REVELAR A ANÁLISE", vdRevelarPresente);
+  } else if (vd.etapa === "analise") {
+    $("vdInfo").textContent = cab + " Ela está lendo a análise e o convite. Quando terminar, mostre a escolha do presente.";
     btn("MOSTRAR A ESCOLHA DO PRESENTE", vdMostrarEscolha);
   } else if (vd.etapa === "escolha") {
     $("vdInfo").textContent = cab + " Ela diz em voz alta qual papel quer. Toque no botão dela.";
