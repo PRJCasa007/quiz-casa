@@ -62,6 +62,7 @@
   }
   .rot { font-size: 11px; opacity: .6; text-transform: uppercase; letter-spacing: 1px; margin-top: 10px; }
   .segredo {
+    white-space: pre-line;
     background: #260d14; border: 1px dashed #8a6f2a; border-radius: 10px;
     padding: 12px; margin: 8px 0; font-size: 14px; line-height: 1.5;
   }
@@ -217,6 +218,13 @@
   <div id="cxArea"></div>
   <div class="rot">Registros das cartas</div>
   <div class="dica" id="cxRegistros" style="white-space:pre-line">—</div>
+</div>
+
+<!-- ============ PROVA (FASE 3) ============ -->
+<div class="card" id="provaCard" hidden>
+  <h2>Prova da Conquista</h2>
+  <div class="dica" id="provaInfo"></div>
+  <div id="provaArea"></div>
 </div>
 
 <!-- ============ PERFIL (FASE 2) ============ -->
@@ -387,7 +395,7 @@ function novoEstado() {
   return {
     i: -1, pontos: 0, pausado: false, encerrado: false, log: [], ultima: null, ultCarta: "",
     usadas: {}, cx: null, vantagem: null, alts: {}, destino: null, registros: [],
-    perfilResp: {}, vd: null, perfil: null
+    perfilResp: {}, vd: null, perfil: null, provas: {}
   };
 }
 let estado = novoEstado();
@@ -403,6 +411,13 @@ function carregarEstado() {
 }
 
 // Se ela usou "Escolha do Destino" nesta rodada, vale a alternativa
+// Rotas da Fase 3: rodadas com "rota" só aparecem para o papel que ela escolheu
+const visivel = (k) => !RODADAS[k].rota || RODADAS[k].rota === estado.perfil;
+function proxima(delta) {
+  let k = estado.i + delta;
+  while (k >= 0 && k < RODADAS.length && !visivel(k)) k += delta;
+  return k >= 0 && k < RODADAS.length ? k : -1;
+}
 const rodadaAtual = () => {
   if (estado.i < 0) return null;
   const r = RODADAS[estado.i];
@@ -512,13 +527,15 @@ function desenharPainel() {
     const f = FASES.find((x) => x.n === r.fase);
     $("faseNome").textContent = `Fase ${r.fase}${f ? " · " + f.nome : ""}`;
     $("rodNome").textContent = r.nome;
-    $("contador").textContent = `Rodada ${estado.i + 1} de ${RODADAS.length}` +
+    const vis = RODADAS.map((_, k) => k).filter(visivel);
+    $("contador").textContent = `Rodada ${vis.indexOf(estado.i) + 1} de ${vis.length}` +
       (estado.pausado ? " · EM PAUSA" : "") + (estado.encerrado ? " · ENCERRADO" : "");
     $("pubTxt").textContent = r.tipo === "cartas" ? "Ela verá a escolha das cartas. Use o painel 'Cartas' abaixo."
       : r.tipo === "veredito" ? "Ela verá o veredito e a escolha do papel. Use o painel 'Veredito do Desejo' abaixo." : resumo(r);
     const s = r.secreto || {};
     $("segredo").innerHTML = "";
-    [["Instrução", s.instrucao], ["Material", s.material], ["Preparo", s.preparo],
+    [["Objetivo", s.objetivo], ["Instrução", s.instrucao], ["Para ela", s.ela], ["Leia em voz alta", s.fala],
+     ["Material", s.material], ["Preparo", s.preparo],
      ["Tempo", s.tempo], ["Observações", s.obs]].forEach(([t, v]) => {
       if (!v) return;
       const p = document.createElement("div");
@@ -533,11 +550,11 @@ function desenharPainel() {
   $("btnMostrar").disabled = !(ativo && temConteudo(r));
   $("btnRevelar").disabled = !(ativo && r && r.revelacao);
   $("btnRegistrar").disabled = !ativo;
-  $("btnVoltar").disabled = !(ativo && estado.i > 0);
+  $("btnVoltar").disabled = !(ativo && proxima(-1) >= 0);
   const cartasPendentes = !!(r && r.tipo === "cartas" && estado.cx && estado.cx.i === estado.i && estado.cx.etapa !== "fim");
   const perfilPendente = !!(r && r.perfil && (estado.perfilResp || {})[estado.i] == null);
   const vdPendente = !!(r && r.tipo === "veredito" && !(estado.vd && estado.vd.i === estado.i && estado.vd.etapa === "fim"));
-  $("btnAvancar").disabled = !(ativo && estado.i < RODADAS.length - 1) || cartasPendentes || perfilPendente || vdPendente;
+  $("btnAvancar").disabled = !(ativo && proxima(1) >= 0) || cartasPendentes || perfilPendente || vdPendente;
   ["cDourada", "cVermelha", "cPreta"].forEach((id) => { $(id).disabled = !ativo; });
   montarMarcas(ativo && !(r && (r.perfil || r.tipo === "veredito")) ? r : null);
 
@@ -552,6 +569,7 @@ function desenharPainel() {
 
   desenharCx();
   desenharPerfil();
+  desenharProva();
   desenharVd();
   desenharVant();
   atualizarHud();
@@ -578,7 +596,9 @@ async function enviarSom(nome) {
 }
 
 // Cenas marcadas como "auto" aparecem sozinhas; as demais esperam o MOSTRAR
+const totalProvas = () => Object.values(estado.provas || {}).filter((x) => x === true).length;
 const telaDaRodada = (r) => {
+  if (r && r.resultadoProvas) return { ...montarTela(r), titulo: String(r.titulo || "").replace("{n}", totalProvas()), narrativa: String(r.narrativa || "").replace("{n}", totalProvas()) };
   if (r && r.tipo === "cartas") return entrarCartas();
   if (r && r.tipo === "veredito") return entrarVeredito();
   return r && r.auto ? montarTela(r) : { tipo: "espera", texto: "" };
@@ -612,8 +632,8 @@ $("btnRevelar").addEventListener("click", async () => {
 });
 
 async function mudarRodada(delta) {
-  const novo = estado.i + delta;
-  if (novo < 0 || novo >= RODADAS.length) return;
+  const novo = proxima(delta);
+  if (novo < 0) return;
   estado.i = novo;
   marcaSel = null;
   marcaCerta = null;
@@ -1269,6 +1289,36 @@ function desenharVd() {
     $("vdInfo").textContent = "Papel confirmado: " + NOME_PAPEL[estado.perfil] + ". Toque em AVANÇAR para as cartas.";
     btn("Trocar a escolha", vdTrocar, "sec");
   }
+}
+
+
+// ---------- Provas da Conquista da Rainha (Fase 3) ----------
+async function provaMarcar(ok) {
+  if (!estado.provas) estado.provas = {};
+  estado.provas[estado.i] = ok;
+  registrar("Prova: " + RODADAS[estado.i].nome + " · " + (ok ? "cumprida" : "não cumprida"));
+  salvarEstado();
+  desenharPainel();
+}
+function desenharProva() {
+  const r = rodadaAtual();
+  const card = $("provaCard");
+  const mostrar = !!(r && r.prova && estado.i >= 0);
+  card.hidden = !mostrar;
+  if (!mostrar) return;
+  const atual = (estado.provas || {})[estado.i];
+  $("provaInfo").textContent = "Depois da prova, marque o resultado. Provas cumpridas até agora: " + totalProvas() + ". O resultado aparece para ela no fim, mas quem decide se ele a conquistou é ela.";
+  const area = $("provaArea");
+  area.innerHTML = "";
+  const off = estado.pausado || estado.encerrado;
+  [[true, "Cumpriu"], [false, "Não cumpriu"]].forEach(([ok, txt]) => {
+    const b = document.createElement("button");
+    b.className = atual === ok ? "" : "sec";
+    b.textContent = txt + (atual === ok ? " ✓" : "");
+    b.disabled = off;
+    b.addEventListener("click", () => provaMarcar(ok));
+    area.appendChild(b);
+  });
 }
 
 // ---------- Registrar resposta ----------
