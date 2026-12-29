@@ -97,6 +97,21 @@
   }
   @keyframes fundoIn { to { opacity: 1; } }
   @keyframes lento { from { transform: scale(1); } to { transform: scale(1.07); } }
+
+  /* Ambiente por etapa: marfim/dourado (Rainha), preto/carmim (Submissa) e tensão (0 a 2) */
+  body[data-pal="R"] .fundo::after {
+    background:
+      radial-gradient(ellipse at center, rgba(16, 13, 16, .12) 0%, rgba(16, 13, 16, .7) 100%),
+      linear-gradient(rgba(16, 13, 16, .4), rgba(16, 13, 16, .6));
+  }
+  body[data-pal="S"] .fundo::after {
+    background:
+      radial-gradient(ellipse at center, rgba(6, 4, 5, .25) 0%, rgba(6, 4, 5, .85) 100%),
+      linear-gradient(rgba(6, 4, 5, .4), rgba(6, 4, 5, .6));
+  }
+  body[data-int="1"] .fundo { animation: fundoIn 2.2s ease forwards, lento 18s ease-in-out infinite alternate; }
+  body[data-int="2"] .fundo { animation: fundoIn 2.2s ease forwards, lento 12s ease-in-out infinite alternate, pulsa 4.5s ease-in-out infinite alternate; }
+  @keyframes pulsa { from { filter: brightness(.88) saturate(1); } to { filter: brightness(1.22) saturate(1.3); } }
   body:not(:is([data-tela="pergunta"], [data-tela="cena"])) .fundo { display: none; }
   .stage { transition: opacity .6s ease; }
   body.saindo .stage, body.saindo .fundo { opacity: 0; transition: opacity .6s ease; animation: none; }
@@ -182,9 +197,18 @@
   .perg .ops.lado { flex-direction: row; }
   .perg .ops.lado .op { flex: 1; justify-content: center; }
   .perg .op.sel { border-color: var(--champ); background: rgba(233, 223, 211, .1); }
-  .perg .op.certa { border-color: var(--ouro); background: rgba(184, 149, 97, .16); box-shadow: 0 0 calc(var(--u) * 3) rgba(184, 149, 97, .45); }
-  .perg .op.errada { opacity: .4; }
-  .perg .op.errada .t { text-decoration: line-through; }
+  /* Resultado da resposta: só nas perguntas que têm resposta certa */
+  .perg .op .sn {
+    flex: none; margin-left: auto; font-family: var(--sans); font-weight: 600; letter-spacing: .12em; text-transform: uppercase;
+    font-size: calc(var(--u) * 2.6 * var(--f, 1)); opacity: 0; animation: revela .7s ease .1s forwards;
+  }
+  .perg .op.certa, .perg .op.gabarito {
+    border-color: #5fb386; background: rgba(46, 125, 84, .28); box-shadow: 0 0 calc(var(--u) * 3) rgba(95, 179, 134, .4);
+  }
+  .perg .op.certa .sn, .perg .op.gabarito .sn { color: #8fe0b2; }
+  .perg .op.errada { border-color: #d0545f; background: rgba(150, 38, 52, .3); }
+  .perg .op.errada .t { text-decoration: line-through; text-decoration-thickness: .12em; opacity: .8; }
+  .perg .op.errada .sn { color: #ff8f98; }
   .perg .cta {
     font-family: var(--sans); font-weight: 500; letter-spacing: .3em; text-transform: uppercase;
     font-size: calc(var(--u) * 2.8 * var(--f, 1)); color: var(--ouro);
@@ -457,14 +481,6 @@ const ehCena = () => ["pergunta", "cena"].includes(document.body.dataset.tela);
 // ---------- Imagens ----------
 // Para usar fotos reais: coloque imagens/<nome>.jpg no repositório (ex.: imagens/velas.jpg).
 // Se a foto não existir, aparece uma cena gerada, na mesma paleta.
-const TEMA = {
-  velas: "velas", taca: "taca", luz: "luz", cortina: "cortina", seda: "seda", veludo: "veludo",
-  ouro: "ouro", brasa: "brasa", misterio: "misterio", rainha: "rainha", submissa: "submissa",
-  abertura: "abertura", presente: "veludo", quarto: "seda", espelho: "cortina", olhar: "misterio",
-  escuro: "misterio", fase1: "velas", fase2: "seda", fase3: "brasa", fase4: "veludo", fase5: "ouro",
-  reino: "ouro", territorio: "misterio", conquista: "ouro", desfile: "cortina", retrato: "veludo", banquete: "brasa",
-  massagem: "seda", comandos: "cortina", palmatoria: "brasa", corpo: "veludo", autocontrole: "misterio", kit: "veludo"
-};
 function rng(seed) {
   let a = seed >>> 0;
   return () => {
@@ -561,14 +577,147 @@ const GERADOR = {
     <rect width="800" height="400" fill="url(#g)"/>
     <g>${bokeh(101, 30, ["#B89561", "#E9DFD3"], 0, 800, 0, 400, 1, 2.4, .15, .6)}</g>`
 };
-function cenaSvg(tema) {
+// ---------- Paletas e cenas novas: cada momento do jogo tem a sua imagem ----------
+// Paleta N = vinho/preto/ouro (neutra) · R = marfim e dourado (Rainha) · S = preto e carmim (Submissa)
+const PAL = {
+  N: { bg: "#100D10", m1: "#35121E", m2: "#711F35", ac: "#B89561", lt: "#E9DFD3" },
+  R: { bg: "#18120c", m1: "#4a3a24", m2: "#9a7b49", ac: "#E3C98F", lt: "#FFF7E8" },
+  S: { bg: "#060405", m1: "#1c070b", m2: "#62101f", ac: "#b23a58", lt: "#d9cdc2" }
+};
+const gr = (P, id, cx, cy, r, c0, o0) => `<defs><radialGradient id="${id}" cx="${cx}%" cy="${cy}%" r="${r}%"><stop offset="0" stop-color="${c0}" stop-opacity="${o0}"/><stop offset="1" stop-color="${P.bg}" stop-opacity="0"/></radialGradient></defs><rect width="800" height="400" fill="url(#${id})"/>`;
+const gl = (x, y, rx, ry, c, o) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}" opacity="${o}" filter="url(#bb)"/>`;
+const po = (P, seed, n = 28) => `<g>${bokeh(seed, n, [P.lt, P.ac], 0, 800, 0, 400, 1, 2.6, .2, .75)}</g>`;
+const vela = (P, x, y) => `<circle cx="${x}" cy="${y - 14}" r="36" fill="${P.ac}" opacity=".38" filter="url(#bb)"/><rect x="${x - 5}" y="${y}" width="10" height="32" fill="${P.lt}" opacity=".88"/><ellipse cx="${x}" cy="${y - 8}" rx="4" ry="9" fill="#fff3d8"/>`;
+const porta = (P, id, x, y, w, h, modo) => {
+  if (modo !== "aberta") {
+    const cor = modo === "vermelha" ? P.m2 : "#0b0809";
+    const ph = (h - 30) / 2;
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${cor}" stroke="${P.ac}" stroke-width="2"/><rect x="${x + 9}" y="${y + 10}" width="${w - 18}" height="${ph}" fill="none" stroke="${P.ac}" stroke-opacity=".5"/><rect x="${x + 9}" y="${y + 20 + ph}" width="${w - 18}" height="${ph}" fill="none" stroke="${P.ac}" stroke-opacity=".5"/><circle cx="${x + w - 13}" cy="${y + h / 2}" r="3.6" fill="${P.ac}"/><rect x="${x + 3}" y="${y + h}" width="${w - 6}" height="2" fill="${P.lt}"/>` + gl(x + w / 2, y + h + 4, w * .9, 7, P.lt, .6);
+  }
+  return `<defs><linearGradient id="${id}" x1="0" x2="1"><stop offset="0" stop-color="${P.lt}"/><stop offset="1" stop-color="${P.ac}"/></linearGradient></defs><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${id})" opacity=".92" stroke="${P.ac}" stroke-width="2"/><polygon points="${x},${y} ${x + w * .34},${y + 8} ${x + w * .34},${y + h - 8} ${x},${y + h}" fill="#150f12" stroke="${P.ac}"/><polygon points="${x + w * .34},${y + h - 8} ${x + w},${y + h} ${x + w + 90},${y + h + 70} ${x - 10},${y + h + 70}" fill="${P.lt}" opacity=".13"/>` + gl(x + w * .7, y + h / 2, w * .9, h * .6, P.lt, .3);
+};
+const raios = (P, seed, n, c1, c2) => {
+  const r = rng(seed);
+  let s = "";
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2, l = 90 + r() * 190;
+    s += `<path d="M${(400 + Math.cos(a) * 26).toFixed(0)} ${(200 + Math.sin(a) * 13).toFixed(0)} L${(400 + Math.cos(a) * l * 1.6).toFixed(0)} ${(200 + Math.sin(a) * l * .6).toFixed(0)}" stroke="${i % 3 ? c1 : c2}" stroke-opacity="${(.3 + r() * .5).toFixed(2)}" stroke-width="${(1 + r() * 1.6).toFixed(1)}"/>`;
+  }
+  return s;
+};
+// Os elementos principais ficam na faixa central (y 125 a 275), que é o que aparece nas perguntas com foto em faixa.
+Object.assign(GERADOR, {
+  voz: (P) => gr(P, "g", 50, 50, 70, P.m2, .7) + [28, 52, 78, 106, 138, 174, 214].map((r, i) => `<ellipse cx="400" cy="200" rx="${r * 1.9}" ry="${r * .5}" fill="none" stroke="${P.ac}" stroke-opacity="${(.75 - i * .1).toFixed(2)}" stroke-width="1.5"/>`).join("") + gl(400, 200, 80, 26, P.lt, .3) + po(P, 5),
+  pontos: (P) => gr(P, "g", 50, 60, 70, P.m2, .6) + [0, 1, 2, 3, 4, 5, 6].map((i) => { const s = 14 + i * 7, x = 130 + i * 90, y = 270 - i * 14; return `<polygon points="${x},${y - s} ${x + s * .7},${y} ${x},${y + s} ${x - s * .7},${y}" fill="${P.ac}" fill-opacity="${(.15 + i * .1).toFixed(2)}" stroke="${P.lt}" stroke-opacity=".7"/>`; }).join("") + po(P, 17),
+  cartasleque: (P) => gr(P, "g", 50, 60, 70, P.m2, .7) + [-32, -16, 0, 16, 32].map((a, i) => `<g transform="rotate(${a} 400 340)"><rect x="366" y="140" width="68" height="104" rx="6" fill="${i === 2 ? P.m2 : P.m1}" stroke="${P.ac}" stroke-width="1.6"/><rect x="374" y="148" width="52" height="88" rx="3" fill="none" stroke="${P.ac}" stroke-opacity=".5"/><path d="M400 176 L412 192 L400 208 L388 192Z" fill="${P.ac}" fill-opacity=".7"/></g>`).join("") + gl(400, 190, 120, 60, P.ac, .18) + po(P, 23),
+  liberdade: (P) => gr(P, "g", 50, 45, 70, P.m1, .9) + `<polygon points="360,300 440,300 700,420 100,420" fill="${P.lt}" opacity=".07"/><path d="M340 290 V170 A60 60 0 0 1 460 170 V290 Z" fill="${P.m1}" stroke="${P.ac}" stroke-width="2.4"/><path d="M400 110 V290 M340 200 H460" stroke="${P.ac}" stroke-width="1.6"/><circle cx="428" cy="158" r="14" fill="${P.lt}"/><circle cx="434" cy="154" r="12" fill="${P.m1}"/>` + gl(400, 200, 160, 90, P.lt, .1) + po(P, 29, 30),
+  convite: (P) => gr(P, "g", 50, 50, 70, P.m2, .75) + `<rect x="290" y="140" width="220" height="130" rx="4" fill="${P.m1}" stroke="${P.ac}" stroke-width="2"/><path d="M290 142 L400 220 L510 142" fill="none" stroke="${P.ac}" stroke-width="1.8"/><path d="M290 268 L370 200 M510 268 L430 200" stroke="${P.ac}" stroke-opacity=".5"/><circle cx="400" cy="220" r="22" fill="${P.m2}" stroke="${P.ac}" stroke-width="2.4"/><circle cx="400" cy="220" r="14" fill="none" stroke="${P.ac}" stroke-opacity=".8"/>` + gl(400, 205, 170, 70, P.ac, .16) + po(P, 31),
+  gelo: (P) => gr(P, "g", 50, 50, 70, P.m1, .9) + gl(400, 200, 200, 70, P.lt, .14) + (() => {
+    const r = rng(37);
+    let s = "";
+    for (let i = 0; i < 14; i++) {
+      const a = i / 14 * Math.PI * 2 + r() * .3;
+      let x = 400, y = 200, d = "M400 200";
+      const n = 4 + Math.floor(r() * 3);
+      for (let k = 0; k < n; k++) {
+        const l = 26 + r() * 40, b = a + (r() - .5) * .7;
+        x += Math.cos(b) * l * 1.6; y += Math.sin(b) * l * .55;
+        d += ` L${x.toFixed(0)} ${y.toFixed(0)}`;
+      }
+      s += `<path d="${d}" fill="none" stroke="${P.lt}" stroke-opacity="${(.35 + r() * .4).toFixed(2)}" stroke-width="1.3"/>`;
+    }
+    return s;
+  })() + `<circle cx="400" cy="200" r="7" fill="${P.lt}"/>` + po(P, 39, 22),
+  degelo: (P) => GERADOR.gelo(P) + gl(400, 262, 280, 80, P.ac, .34) + [[330, 150], [470, 168], [400, 132]].map(([x, y]) => `<path d="M${x} ${y} q6 10 0 16 q-6 -6 0 -16Z" fill="${P.lt}" opacity=".7"/>`).join(""),
+  cardapio: (P) => gr(P, "g", 50, 60, 70, P.m2, .7) + `<ellipse cx="400" cy="262" rx="120" ry="12" fill="${P.lt}" fill-opacity=".14" stroke="${P.ac}"/><path d="M335 258 A65 65 0 0 1 465 258 Z" fill="${P.lt}" fill-opacity=".12" stroke="${P.lt}" stroke-opacity=".8" stroke-width="2"/><circle cx="400" cy="186" r="7" fill="${P.ac}"/><path d="M350 236 A55 55 0 0 1 392 202" fill="none" stroke="${P.lt}" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"/>` + vela(P, 230, 235) + vela(P, 570, 235) + po(P, 41),
+  bola: (P) => gr(P, "g", 50, 50, 70, P.m1, .85) + `<polygon points="150,-20 330,420 250,420" fill="${P.lt}" opacity=".07"/><polygon points="650,-20 470,420 550,420" fill="${P.lt}" opacity=".07"/><circle cx="400" cy="200" r="58" fill="${P.lt}" fill-opacity=".1" stroke="${P.lt}" stroke-width="2.2"/><path d="M400 168 L428 188 L418 222 L382 222 L372 188Z" fill="${P.ac}" fill-opacity=".5" stroke="${P.lt}"/><path d="M400 168 V146 M428 188 L452 178 M418 222 L436 244 M382 222 L364 244 M372 188 L348 178" stroke="${P.lt}" stroke-width="1.6"/>` + gl(400, 270, 170, 20, P.ac, .28) + po(P, 43),
+  molduras: (P) => gr(P, "g", 50, 50, 75, P.m1, .85) + [[225, 0], [350, 0], [475, 1]].map(([x, vazio]) => `<rect x="${x}" y="138" width="100" height="124" fill="${vazio ? "none" : P.m1}" stroke="${P.ac}" stroke-width="${vazio ? 1.6 : 3.4}" ${vazio ? 'stroke-dasharray="6 6"' : ""}/>` + (vazio ? "" : `<rect x="${x + 9}" y="147" width="82" height="106" fill="${P.m2}" opacity=".55"/><circle cx="${x + 50}" cy="190" r="16" fill="${P.lt}" opacity=".22"/>`)).join("") + `<text x="525" y="212" text-anchor="middle" font-size="44" fill="${P.ac}" font-family="Georgia,serif" opacity=".8">?</text>` + gl(400, 200, 260, 80, P.ac, .12) + po(P, 47),
+  mesa2: (P) => gr(P, "g", 50, 45, 70, P.m2, .75) + `<polygon points="360,0 440,0 560,300 240,300" fill="${P.ac}" opacity=".09"/><ellipse cx="400" cy="250" rx="150" ry="24" fill="${P.m1}" stroke="${P.ac}" stroke-width="1.6"/>` + [340, 460].map((x) => `<path d="M${x - 12} 222 C${x - 12} 196 ${x - 6} 188 ${x} 188 C${x + 6} 188 ${x + 12} 196 ${x + 12} 222 Z" fill="${P.lt}" fill-opacity=".14" stroke="${P.lt}" stroke-opacity=".8"/><path d="M${x} 222 V246 M${x - 10} 247 H${x + 10}" stroke="${P.lt}" stroke-opacity=".8"/>`).join("") + `<rect x="396" y="214" width="8" height="30" fill="${P.lt}"/><ellipse cx="400" cy="208" rx="4" ry="9" fill="#fff3d8"/><circle cx="400" cy="204" r="40" fill="${P.ac}" opacity=".35" filter="url(#bb)"/>` + po(P, 53),
+  beijo: (P) => gr(P, "g", 50, 50, 70, P.m2, .8) + `<circle cx="358" cy="200" r="72" fill="none" stroke="${P.ac}" stroke-width="2"/><circle cx="442" cy="200" r="72" fill="none" stroke="${P.lt}" stroke-opacity=".8" stroke-width="2"/><path d="M400 141.5 A72 72 0 0 1 400 258.5 A72 72 0 0 1 400 141.5 Z" fill="${P.lt}" fill-opacity=".22"/>` + gl(400, 200, 60, 60, P.lt, .35) + po(P, 59),
+  cabide: (P) => gr(P, "g", 50, 50, 70, P.m1, .9) + `<path d="M400 150 V138 A9 9 0 1 0 391 129" fill="none" stroke="${P.lt}" stroke-width="2.4" stroke-linecap="round"/><path d="M322 176 L400 150 L478 176" fill="none" stroke="${P.lt}" stroke-width="2.4" stroke-linecap="round"/><path d="M356 178 L444 178 L486 272 L314 272 Z" fill="${P.m2}" fill-opacity=".8" stroke="${P.ac}" stroke-width="2"/><path d="M356 178 Q400 204 444 178" fill="none" stroke="${P.ac}" stroke-opacity=".8"/>` + gl(400, 230, 140, 70, P.ac, .2) + po(P, 61),
+  brinde: (P) => gr(P, "g", 50, 50, 70, P.m2, .75) + [[352, 16], [448, -16]].map(([x, a]) => `<g transform="translate(${x} 214) rotate(${a})"><path d="M-30 -70 C-30 -14 -12 12 0 12 C12 12 30 -14 30 -70 Z" fill="${P.lt}" fill-opacity=".1" stroke="${P.lt}" stroke-opacity=".9" stroke-width="2"/><path d="M-27 -40 C-26 -10 -10 8 0 8 C10 8 26 -10 27 -40 Z" fill="${P.ac}" fill-opacity=".45"/><path d="M0 12 V58 M-20 60 H20" stroke="${P.lt}" stroke-width="2"/></g>`).join("") + `<g stroke="${P.lt}" stroke-width="1.8" stroke-linecap="round"><path d="M400 126 V104 M400 126 L380 108 M400 126 L420 108 M378 134 L362 128 M422 134 L438 128"/></g>` + gl(400, 140, 60, 30, P.lt, .35) + po(P, 67),
+  ampulheta: (P) => gr(P, "g", 50, 50, 70, P.m2, .7) + `<path d="M350 130 H450 M350 270 H450" stroke="${P.ac}" stroke-width="5" stroke-linecap="round"/><path d="M358 134 C358 180 400 192 400 200 C400 208 358 220 358 266 M442 134 C442 180 400 192 400 200 C400 208 442 220 442 266" fill="none" stroke="${P.lt}" stroke-opacity=".85" stroke-width="2"/><path d="M372 140 H428 L402 190 H398 Z" fill="${P.ac}" fill-opacity=".5"/><path d="M399 200 L401 244" stroke="${P.ac}" stroke-width="1.6"/><path d="M382 262 Q400 232 418 262 Z" fill="${P.ac}" fill-opacity=".7"/>` + gl(400, 200, 120, 90, P.ac, .16) + po(P, 71),
+  noite: (P) => gr(P, "g", 60, 30, 75, P.m1, .9) + `<circle cx="470" cy="165" r="34" fill="${P.lt}" opacity=".9"/><circle cx="485" cy="156" r="31" fill="${P.bg}"/>` + gl(470, 165, 90, 90, P.lt, .18) + `<g>${bokeh(73, 40, [P.lt], 0, 800, 20, 190, .8, 1.8, .3, .9)}</g><path d="M0 272 H70 V244 H110 V262 H160 V230 H200 V266 H250 V250 H300 V272 H360 V240 H410 V268 H470 V236 H520 V262 H590 V248 H640 V270 H720 V242 H800 V400 H0Z" fill="${P.bg}" stroke="${P.ac}" stroke-opacity=".4"/>`,
+  mapa: (P) => gr(P, "g", 50, 50, 75, P.m1, .85) + [30, 58, 88, 120].map((r, i) => `<ellipse cx="${380 + i * 8}" cy="${205 - i * 3}" rx="${r * 2.1}" ry="${r * .62}" fill="none" stroke="${P.ac}" stroke-opacity="${(.7 - i * .12).toFixed(2)}" stroke-width="1.2"/>`).join("") + `<path d="M170 250 C240 190 300 250 380 200 S520 170 600 214" fill="none" stroke="${P.lt}" stroke-width="2" stroke-dasharray="3 7" stroke-linecap="round"/><path d="M588 202 L612 226 M612 202 L588 226" stroke="${P.m2}" stroke-width="5" stroke-linecap="round"/><path d="M588 202 L612 226 M612 202 L588 226" stroke="${P.lt}" stroke-width="1.6" stroke-linecap="round"/>` + gl(600, 214, 40, 30, P.m2, .5) + po(P, 79),
+  renda: (P) => gr(P, "g", 50, 50, 75, P.m2, .7) + `<defs><pattern id="rp" width="36" height="24" patternUnits="userSpaceOnUse"><path d="M0 24 A18 18 0 0 1 36 24 M0 0 A18 18 0 0 0 36 0" fill="none" stroke="${P.ac}" stroke-width="1.4"/><circle cx="18" cy="9" r="2.4" fill="${P.lt}" fill-opacity=".8"/></pattern><linearGradient id="rm" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="rk"><rect x="0" y="125" width="800" height="150" fill="url(#rm)"/></mask></defs><rect x="0" y="125" width="800" height="150" fill="url(#rp)" mask="url(#rk)"/>` + gl(400, 200, 200, 40, P.lt, .1) + po(P, 83),
+  clarao: (P) => gr(P, "g", 50, 50, 65, P.m2, .8) + raios(P, 89, 26, P.ac, P.lt) + gl(400, 200, 70, 40, P.lt, .55) + po(P, 97),
+  caminho: (P) => gr(P, "g", 50, 45, 70, P.m2, .6) + `<path d="M-40 400 L392 188 M840 400 L408 188" stroke="${P.ac}" stroke-opacity=".6" stroke-width="1.6"/>` + [0, 1, 2, 3, 4, 5].map((i) => { const t = i / 5, y = 192 + t * t * 90, w = 5 + t * 24; return `<ellipse cx="${(400 + (i % 2 ? 10 : -10) * (1 + t)).toFixed(0)}" cy="${y.toFixed(0)}" rx="${w.toFixed(0)}" ry="${(w * .36).toFixed(0)}" fill="${P.lt}" opacity="${(.25 + t * .5).toFixed(2)}"/>`; }).join("") + gl(400, 188, 90, 24, P.lt, .5) + po(P, 101),
+  portaentre: (P) => gr(P, "g", 50, 50, 70, P.m2, .55) + porta(P, "pa", 350, 125, 100, 150, "aberta") + po(P, 103, 20),
+  portaquarto: (P) => gr(P, "g", 50, 50, 70, P.m2, .8) + porta(P, "pq", 355, 125, 90, 150, "fechada") + gl(400, 200, 200, 80, P.ac, .12) + po(P, 105, 20),
+  duasportas: (P) => gr(P, "g", 50, 50, 75, P.m1, .9) + porta(P, "d1", 300, 130, 85, 145, "vermelha") + porta(P, "d2", 415, 130, 85, 145, "aberta") + po(P, 107, 20),
+  espelho: (P) => gr(P, "g", 50, 50, 70, P.m1, .85) + `<ellipse cx="400" cy="200" rx="62" ry="76" fill="${P.lt}" fill-opacity=".1" stroke="${P.ac}" stroke-width="5"/><ellipse cx="400" cy="200" rx="54" ry="68" fill="none" stroke="${P.lt}" stroke-opacity=".4"/><path d="M370 150 L418 120 M362 190 L440 132" stroke="${P.lt}" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"/>` + gl(400, 200, 150, 100, P.ac, .15) + po(P, 109),
+  olhar: (P) => gr(P, "g", 50, 50, 70, P.m2, .7) + `<path d="M290 200 Q400 118 510 200 Q400 282 290 200Z" fill="${P.bg}" fill-opacity=".6" stroke="${P.ac}" stroke-width="2.4"/><defs><radialGradient id="ir"><stop offset="0" stop-color="${P.bg}"/><stop offset=".3" stop-color="${P.bg}"/><stop offset=".34" stop-color="${P.m2}"/><stop offset="1" stop-color="${P.ac}"/></radialGradient></defs><circle cx="400" cy="200" r="42" fill="url(#ir)" stroke="${P.lt}" stroke-opacity=".6"/><circle cx="414" cy="188" r="7" fill="${P.lt}" opacity=".9"/>` + gl(400, 200, 170, 50, P.ac, .15) + po(P, 111),
+  movimento: (P) => gr(P, "g", 50, 50, 70, P.m1, .85) + [0, 1, 2, 3, 4, 5].map((i) => `<path d="M-20 ${150 + i * 18} C150 ${90 + i * 22} 260 ${290 - i * 14} 420 ${200 + i * 4} S700 ${130 + i * 16} 840 ${190 + i * 10}" fill="none" stroke="${i % 2 ? P.lt : P.ac}" stroke-opacity="${(.7 - i * .08).toFixed(2)}" stroke-width="${(2.2 - i * .25).toFixed(1)}"/>`).join("") + gl(420, 200, 180, 50, P.m2, .4) + po(P, 113),
+  chama: (P) => gr(P, "g", 50, 70, 70, P.m2, .9) + `<defs><linearGradient id="fl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${P.m2}"/><stop offset=".6" stop-color="${P.ac}"/><stop offset="1" stop-color="${P.lt}"/></linearGradient></defs><path d="M400 128 C440 170 470 196 462 236 C456 266 430 280 400 280 C370 280 344 266 338 236 C332 204 366 186 372 156 C388 170 392 150 400 128Z" fill="url(#fl)" fill-opacity=".85" stroke="${P.lt}" stroke-opacity=".7"/><path d="M400 200 C420 224 430 238 424 254 C418 270 382 270 376 254 C370 238 384 226 400 200Z" fill="${P.lt}" fill-opacity=".7"/>` + gl(400, 230, 190, 90, P.m2, .55) + po(P, 115, 40),
+  sentidos: (P) => gr(P, "g", 50, 60, 70, P.m1, .8) + [1, 2, 3, 4, 5].map((i) => `<ellipse cx="400" cy="236" rx="${i * 46}" ry="${i * 9}" fill="none" stroke="${P.ac}" stroke-opacity="${(.8 - i * .13).toFixed(2)}" stroke-width="1.4"/>`).join("") + `<path d="M400 128 C410 146 414 156 400 168 C386 156 390 146 400 128Z" fill="${P.lt}" opacity=".9"/><path d="M400 170 V228" stroke="${P.lt}" stroke-opacity=".3" stroke-dasharray="2 6"/>` + gl(400, 236, 120, 18, P.lt, .25) + po(P, 117, 18),
+  analise: (P) => gr(P, "g", 50, 50, 70, P.m1, .9) + (() => {
+    const r = rng(131);
+    const pts = Array.from({ length: 10 }, (_, i) => [90 + i * 62 + r() * 30, 150 + r() * 110]);
+    let s = "";
+    pts.forEach((p, i) => { if (i) s += `<path d="M${pts[i - 1][0].toFixed(0)} ${pts[i - 1][1].toFixed(0)} L${p[0].toFixed(0)} ${p[1].toFixed(0)}" stroke="${P.ac}" stroke-opacity=".6"/>`; });
+    pts.forEach((p) => { s += `<circle cx="${p[0].toFixed(0)}" cy="${p[1].toFixed(0)}" r="4" fill="${P.lt}"/><circle cx="${p[0].toFixed(0)}" cy="${p[1].toFixed(0)}" r="14" fill="${P.ac}" opacity=".2" filter="url(#bb)"/>`; });
+    return s;
+  })() + po(P, 137),
+  escalada: (P) => gr(P, "g", 80, 25, 80, P.m2, .8) + [0, 1, 2, 3, 4, 5, 6].map((i) => `<rect x="${120 + i * 80}" y="${272 - i * 20}" width="80" height="${128 + i * 20}" fill="${P.m1}" stroke="${P.ac}" stroke-opacity="${(.4 + i * .08).toFixed(2)}"/><path d="M${120 + i * 80} ${272 - i * 20} H${200 + i * 80}" stroke="${P.lt}" stroke-opacity=".8" stroke-width="2"/>`).join("") + gl(700, 130, 120, 90, P.ac, .4) + po(P, 139),
+  cenario: (P) => gr(P, "g", 50, 60, 70, P.m2, .8) + `<path d="M120 270 H680" stroke="${P.ac}" stroke-width="2.4"/>` + [170, 240, 310, 400, 490, 560, 630].map((x, i) => { const h = 34 + ((i * 37) % 5) * 10; return vela(P, x, 270 - h).replace(/height="32"/, `height="${h}"`); }).join("") + po(P, 149),
+  reino: (P) => gr(P, "g", 50, 50, 75, P.m2, .55) + [150, 250, 550, 650].map((x) => `<rect x="${x - 14}" y="40" width="28" height="360" fill="${P.m1}" stroke="${P.ac}" stroke-opacity=".7"/><path d="M${x - 6} 40 V400" stroke="${P.lt}" stroke-opacity=".35" stroke-width="2"/><rect x="${x - 20}" y="40" width="40" height="10" fill="${P.ac}" opacity=".8"/>`).join("") + `<path d="M330 270 L330 190 A70 70 0 0 1 470 190 L470 270 Z" fill="${P.lt}" fill-opacity=".16" stroke="${P.ac}" stroke-width="1.6"/><path d="M360 160 L352 130 L378 148 L400 122 L422 148 L448 130 L440 160Z" fill="${P.ac}" fill-opacity=".85" stroke="${P.lt}"/>` + gl(400, 220, 200, 110, P.lt, .2) + po(P, 151, 36),
+  conquista: (P) => gr(P, "g", 50, 50, 70, P.m2, .55) + [-1, 1].map((s) => Array.from({ length: 9 }, (_, i) => { const f = Math.PI * (.12 + i * .095), x = 400 + s * 72 * Math.sin(f), y = 204 + 72 * Math.cos(f), a = Math.atan2(-Math.sin(f), s * Math.cos(f)) * 180 / Math.PI; return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="14" ry="5.5" transform="rotate(${a.toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="${P.ac}" fill-opacity=".8" stroke="${P.lt}" stroke-opacity=".6"/>`; }).join("")).join("") + `<path d="M400 176 L408 196 L430 198 L413 211 L419 232 L400 220 L381 232 L387 211 L370 198 L392 196Z" fill="${P.lt}" fill-opacity=".9"/>` + gl(400, 200, 120, 100, P.ac, .3) + po(P, 157),
+  desfile: (P) => gr(P, "g", 50, 40, 80, P.m2, .5) + `<polygon points="382,150 418,150 640,400 160,400" fill="${P.lt}" fill-opacity=".14" stroke="${P.ac}" stroke-opacity=".8"/><path d="M400 150 V400" stroke="${P.ac}" stroke-opacity=".4" stroke-dasharray="4 10"/>` + [[250, 150], [400, 100], [550, 150]].map(([x, y]) => `<polygon points="${x},${y - 110} ${x - 60},${y + 160} ${x + 60},${y + 160}" fill="${P.lt}" opacity=".08"/><circle cx="${x}" cy="${y - 110}" r="8" fill="${P.lt}"/>`).join("") + gl(400, 150, 110, 18, P.lt, .5) + po(P, 163),
+  retrato: (P) => gr(P, "g", 50, 50, 70, P.m2, .5) + `<polygon points="400,-20 280,270 520,270" fill="${P.lt}" opacity=".09"/><rect x="305" y="128" width="190" height="146" fill="${P.m1}" fill-opacity=".7" stroke="${P.ac}" stroke-width="6"/><rect x="319" y="142" width="162" height="118" fill="${P.lt}" fill-opacity=".14" stroke="${P.ac}" stroke-width="2"/>` + [[305, 128], [495, 128], [305, 274], [495, 274]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="${P.ac}" stroke="${P.lt}"/>`).join("") + `<path d="M440 160 l5 14 14 5 -14 5 -5 14 -5 -14 -14 -5 14 -5z" fill="${P.lt}"/>` + gl(400, 200, 180, 80, P.ac, .2) + po(P, 167),
+  banquete: (P) => gr(P, "g", 50, 60, 75, P.m2, .55) + `<path d="M110 264 H690" stroke="${P.ac}" stroke-width="3"/><rect x="110" y="264" width="580" height="12" fill="${P.lt}" fill-opacity=".14"/><path d="M330 264 C330 236 350 228 400 228 C450 228 470 236 470 264Z" fill="${P.m1}" stroke="${P.ac}"/>` + [[370, 216], [400, 208], [430, 216], [385, 200], [415, 200]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="13" fill="${i % 2 ? P.m2 : P.ac}" fill-opacity=".9" stroke="${P.lt}" stroke-opacity=".5"/>`).join("") + [220, 580].map((x) => `<path d="M${x - 14} 214 C${x - 14} 190 ${x - 7} 182 ${x} 182 C${x + 7} 182 ${x + 14} 190 ${x + 14} 214Z" fill="${P.lt}" fill-opacity=".15" stroke="${P.lt}"/><path d="M${x} 214 V262 M${x - 12} 263 H${x + 12}" stroke="${P.lt}"/>`).join("") + vela(P, 290, 232) + vela(P, 510, 232) + po(P, 173),
+  massagem: (P) => gr(P, "g", 50, 60, 75, P.m2, .5) + [[400, 258, 64, 13], [400, 236, 50, 11], [400, 216, 36, 9]].map(([x, y, rx, ry], i) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${i % 2 ? P.m1 : P.m2}" stroke="${P.ac}" stroke-opacity=".8"/>`).join("") + [-30, 0, 30].map((dx, i) => `<path d="M${400 + dx} 196 C${390 + dx} 176 ${414 + dx} 164 ${402 + dx} 140 C${394 + dx} 126 ${410 + dx} 118 ${404 + dx} 106" fill="none" stroke="${P.lt}" stroke-opacity="${(.5 - i * .1).toFixed(2)}" stroke-width="2" stroke-linecap="round"/>`).join("") + vela(P, 230, 232) + vela(P, 570, 232) + po(P, 179),
+  territorio: (P) => gr(P, "g", 50, 50, 60, P.m2, .9) + `<path d="M-40 420 L372 170 M840 420 L428 170 M-40 -20 L372 170 M840 -20 L428 170" stroke="${P.ac}" stroke-opacity=".35" stroke-width="1.4"/><rect x="372" y="170" width="56" height="60" fill="${P.bg}" stroke="${P.ac}" stroke-opacity=".8"/><rect x="394" y="172" width="12" height="56" fill="${P.m2}"/>` + gl(400, 200, 70, 50, P.ac, .6) + `<ellipse cx="400" cy="290" rx="220" ry="14" fill="${P.ac}" opacity=".15" filter="url(#bb)"/>` + po(P, 181, 16),
+  comandos: (P) => gr(P, "g", 50, 70, 65, P.m1, .9) + `<polygon points="400,-10 280,262 520,262" fill="${P.lt}" opacity=".1"/><ellipse cx="400" cy="262" rx="150" ry="24" fill="${P.lt}" fill-opacity=".18" stroke="${P.ac}" stroke-opacity=".8"/><ellipse cx="400" cy="262" rx="90" ry="14" fill="none" stroke="${P.ac}" stroke-opacity=".6"/><ellipse cx="384" cy="262" rx="8" ry="4" fill="${P.ac}"/><ellipse cx="416" cy="262" rx="8" ry="4" fill="${P.ac}"/>` + gl(400, 250, 160, 30, P.m2, .5) + po(P, 191, 14),
+  palmatoria: (P) => gr(P, "g", 50, 50, 60, P.m2, 1) + [1, 2, 3, 4].map((i) => `<ellipse cx="400" cy="200" rx="${i * 48}" ry="${i * 17}" fill="none" stroke="${i % 2 ? P.ac : P.lt}" stroke-opacity="${(.85 - i * .18).toFixed(2)}" stroke-width="${(4 - i * .7).toFixed(1)}"/>`).join("") + raios(P, 193, 16, P.ac, P.ac) + gl(400, 200, 90, 40, P.lt, .45) + po(P, 197, 12),
+  corpo: (P) => gr(P, "g", 50, 50, 65, P.m2, .7) + `<path d="M90 280 C180 280 230 150 330 190 C410 222 440 280 520 232 C590 190 640 140 730 150" fill="none" stroke="${P.ac}" stroke-opacity=".9" stroke-width="2.2"/><path d="M90 292 C180 292 230 168 330 206 C410 238 440 296 520 248 C590 206 640 158 730 168 L730 400 L90 400Z" fill="${P.bg}" fill-opacity=".85"/>` + gl(400, 230, 260, 40, P.m2, .55) + po(P, 199, 14),
+  amanhecer: (P) => `<defs><linearGradient id="am" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${P.ac}" stop-opacity=".55"/><stop offset=".5" stop-color="${P.m2}" stop-opacity=".5"/><stop offset="1" stop-color="${P.bg}" stop-opacity="0"/></linearGradient></defs><rect width="800" height="400" fill="url(#am)"/><circle cx="400" cy="262" r="62" fill="${P.lt}" opacity=".85"/><rect x="0" y="262" width="800" height="140" fill="${P.bg}" opacity=".88"/><path d="M0 262 H800" stroke="${P.ac}"/>` + gl(400, 262, 260, 70, P.ac, .5) + po(P, 211, 14),
+  holofote: (P) => gr(P, "g", 50, 60, 70, P.m2, .7) + `<polygon points="400,-20 250,300 550,300" fill="${P.lt}" opacity=".16"/><polygon points="400,-20 320,300 480,300" fill="${P.lt}" opacity=".12"/><ellipse cx="400" cy="300" rx="170" ry="22" fill="${P.lt}" fill-opacity=".25" stroke="${P.ac}"/>` + po(P, 227, 60) + gl(400, 300, 200, 30, P.ac, .4),
+  papeis: () => `<defs><linearGradient id="pl" x1="0" x2="1"><stop offset="0" stop-color="#e3c98f" stop-opacity=".55"/><stop offset="1" stop-color="#e3c98f" stop-opacity="0"/></linearGradient><linearGradient id="pr" x1="1" x2="0"><stop offset="0" stop-color="#8b1a35" stop-opacity=".8"/><stop offset="1" stop-color="#8b1a35" stop-opacity="0"/></linearGradient></defs><rect width="800" height="400" fill="url(#pl)"/><rect width="800" height="400" fill="url(#pr)"/><path d="M400 0 V400" stroke="#B89561" stroke-opacity=".7"/>` + po(PAL.N, 223, 40)
+});
+
+// chave da imagem -> [cena, paleta, intensidade 0 a 2]. Foto real: imagens/<chave>.jpg tem prioridade.
+const TEMA = {
+  // cenas já existentes
+  velas: "velas", taca: "taca", luz: "luz", cortina: "cortina", seda: "seda", veludo: "veludo", ouro: "ouro", brasa: "brasa",
+  misterio: "misterio", rainha: "rainha", submissa: "submissa", abertura: "abertura",
+  // introdução e Fase 1
+  voz: ["voz", "N", 0], pontos: ["pontos", "N", 0], cartasleque: ["cartasleque", "N", 0], liberdade: ["liberdade", "N", 0], convite: ["convite", "N", 0],
+  fase1: ["gelo", "N", 0], cardapio: ["cardapio", "N", 0], bola: ["bola", "N", 0], molduras: ["molduras", "N", 0], mesa2: ["mesa2", "N", 0],
+  beijo: ["beijo", "N", 0], cabide: ["cabide", "N", 0], brinde: ["brinde", "N", 0], noite: ["noite", "N", 0], mapa: ["mapa", "N", 1],
+  renda: ["renda", "N", 1], clarao: ["clarao", "N", 1], caminho: ["caminho", "N", 1], portaentre: ["portaentre", "N", 1], degelo: ["degelo", "N", 0],
+  ampulheta: ["ampulheta", "N", 0],
+  // Fase 2
+  fase2: ["escalada", "N", 0], cenario: ["cenario", "N", 0], espelho: ["espelho", "N", 0], portaquarto: ["portaquarto", "N", 0], olhar: ["olhar", "N", 1],
+  movimento: ["movimento", "N", 1], chama: ["chama", "N", 1], sentidos: ["sentidos", "N", 1], duasportas: ["duasportas", "N", 1], analise: ["analise", "N", 0],
+  papeis: ["papeis", "N", 0],
+  // presente (revelação) e kit
+  presente: ["holofote", "N", 2], kit: ["veludo", "N", 1],
+  // Fase 3 · Rainha (marfim e dourado)
+  reino: ["reino", "R", 0], conquista: ["conquista", "R", 0], desfile: ["desfile", "R", 0], retrato: ["retrato", "R", 1], banquete: ["banquete", "R", 1],
+  massagem: ["massagem", "R", 2], amanhecerr: ["amanhecer", "R", 0],
+  // Fase 3 · Submissa (preto e carmim)
+  territorio: ["territorio", "S", 0], comandos: ["comandos", "S", 1], palmatoria: ["palmatoria", "S", 2], corpo: ["corpo", "S", 1],
+  autocontrole: ["ampulheta", "S", 2], amanhecers: ["amanhecer", "S", 0],
+  // nomes antigos, por segurança
+  quarto: "seda", escuro: "misterio", fase3: "brasa", fase4: "veludo", fase5: "ouro"
+};
+const resolveTema = (k) => {
+  const e = TEMA[k];
+  if (!e) return ["velas", "N", 0];
+  return typeof e === "string" ? [e, "N", 0] : e;
+};
+
+function cenaSvg(tema, pal) {
   const f = GERADOR[tema] || GERADOR.velas;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice"><defs><filter id="bb" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="22"/></filter></defs><rect width="800" height="400" fill="#100D10"/>${f()}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice"><defs><filter id="bb" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="22"/></filter></defs><rect width="800" height="400" fill="${(PAL[pal] || PAL.N).bg}"/>${f(PAL[pal] || PAL.N)}</svg>`;
 }
 const cacheImg = {};
 function fundoCss(chave) {
   const k = /^[a-z0-9]{1,20}$/.test(String(chave || "")) ? chave : "velas";
-  if (!cacheImg[k]) cacheImg[k] = `url("imagens/${k}.jpg"), url("data:image/svg+xml;utf8,${encodeURIComponent(cenaSvg(TEMA[k] || "velas"))}")`;
+  if (!cacheImg[k]) {
+    const [tema, pal] = resolveTema(k);
+    cacheImg[k] = `url("imagens/${k}.jpg"), url("data:image/svg+xml;utf8,${encodeURIComponent(cenaSvg(tema, pal))}")`;
+  }
   return cacheImg[k];
 }
 
@@ -627,8 +776,11 @@ function montarPergunta(v) {
   const split = (modo === "perfil") || (v.tipo === "pergunta" && !v.cor && !v.fundo && !modo && !(v.cartas && v.cartas.length));
   const chave = v.img
     || (modo === "perfil" ? v.perfil : modo === "presente" ? "presente" : modo === "abertura" ? "abertura"
-      : (v.cartas && v.cartas.length) ? "veludo" : v.cor === "dourada" ? "ouro" : v.cor === "vermelha" ? "brasa" : v.cor === "preta" ? "misterio"
+      : (v.cartas && v.cartas.length) ? "cartasleque" : v.cor === "dourada" ? "ouro" : v.cor === "vermelha" ? "brasa" : v.cor === "preta" ? "misterio"
         : v.tipo === "cena" ? "cortina" : "velas");
+  const tm = resolveTema(chave);
+  document.body.dataset.pal = tm[1];
+  document.body.dataset.int = String(tm[2]);
   document.body.dataset.lay = split ? "split" : "fundo";
   document.body.dataset.modo = modo;
   document.body.dataset.perfil = modo === "perfil" ? (v.perfil || "") : "";
@@ -764,14 +916,17 @@ function montarPergunta(v) {
 let marca = null;
 let telaT = 0;
 function aplicarMarca() {
-  document.querySelectorAll(".perg .op").forEach((o) => o.classList.remove("sel", "certa", "errada"));
+  document.querySelectorAll(".perg .op").forEach((o) => { o.classList.remove("sel", "certa", "errada", "gabarito"); o.querySelectorAll(".sn").forEach((x) => x.remove()); });
   if (!marca || (marca.t || 0) < telaT) return;
   if (document.body.dataset.tela !== "pergunta") return;
   const sel = marca.sel, certa = marca.certa;
+  const sinal = (op, txt) => { const e = document.createElement("span"); e.className = "sn"; e.textContent = txt; op.appendChild(e); };
   document.querySelectorAll(".perg").forEach((p) => {
     const ops = p.querySelectorAll(".op");
-    if (certa != null && ops[certa]) ops[certa].classList.add("certa");
-    if (sel != null && ops[sel]) ops[sel].classList.add(certa == null ? "sel" : (sel === certa ? "certa" : "errada"));
+    if (certa == null) { if (sel != null && ops[sel]) ops[sel].classList.add("sel"); return; }
+    if (sel != null && ops[sel] && sel === certa) { ops[sel].classList.add("certa"); sinal(ops[sel], "✓ Acertou"); return; }
+    if (sel != null && ops[sel]) { ops[sel].classList.add("errada"); sinal(ops[sel], "✗ Sua resposta"); }
+    if (ops[certa]) { ops[certa].classList.add("gabarito"); sinal(ops[certa], "✓ Resposta certa"); }
   });
 }
 
