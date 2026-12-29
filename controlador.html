@@ -169,8 +169,8 @@
     <div class="rot" style="margin-top:0">Marcar na tela dela</div>
     <div class="dica">Ela escolheu:</div>
     <div class="linha" id="marcaSel"></div>
-    <div class="dica" style="margin-top:8px">Revelar a certa:</div>
-    <div class="linha" id="marcaCerta"></div>
+    <div id="marcaCertaBox"><div class="dica" style="margin-top:8px">Revelar a certa:</div>
+    <div class="linha" id="marcaCerta"></div></div>
     <button class="sec" id="marcaLimpar">Limpar marcas</button>
   </div>
 
@@ -479,6 +479,7 @@ function montarMarcas(r) {
   const area = $("marcaArea");
   if (!r || !r.opcoes || !r.opcoes.length) { area.hidden = true; return; }
   area.hidden = false;
+  $("marcaCertaBox").hidden = !r.temCerta;
   ["marcaSel", "marcaCerta"].forEach((id) => {
     const box = $(id);
     box.innerHTML = "";
@@ -1218,10 +1219,10 @@ function telaPresente() {
   return { tipo: "cena", modo: "presente", rotulo: VEREDITO.rotulo, titulo: VEREDITO.titulo };
 }
 function telaAnalise() {
-  return { tipo: "cena", img: "veludo", rotulo: VEREDITO.rotulo, titulo: VEREDITO.titulo, narrativa: VEREDITO.analise[estado.vd.res] + " " + VEREDITO.convite };
+  return { tipo: "cena", img: "analise", rotulo: VEREDITO.rotulo, titulo: VEREDITO.titulo, narrativa: VEREDITO.analise[estado.vd.res] + " " + VEREDITO.convite };
 }
 function telaEscolhaPapel() {
-  return { tipo: "pergunta", fundo: true, img: "veludo", letras: false, rotulo: VEREDITO.rotulo, titulo: "Escolha seu papel", narrativa: null, texto: "Escolha qual papel deseja viver agora:", duo: ["rainha", "submissa"].map((k) => ({ img: k, titulo: VEREDITO.perfis[k].nome, sub: VEREDITO.perfis[k].sub, desc: VEREDITO.perfis[k].desc })) };
+  return { tipo: "pergunta", fundo: true, img: "papeis", letras: false, rotulo: VEREDITO.rotulo, titulo: "Escolha seu papel", narrativa: null, texto: "Escolha qual papel deseja viver agora:", duo: ["rainha", "submissa"].map((k) => ({ img: k, titulo: VEREDITO.perfis[k].nome, sub: VEREDITO.perfis[k].sub, desc: VEREDITO.perfis[k].desc })) };
 }
 function telaPapelConfirmado() {
   const pf = VEREDITO.perfis[estado.perfil];
