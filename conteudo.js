@@ -1173,6 +1173,161 @@ export const RODADAS = [
 
 ];
 
+// =====================================================================
+// ENTREGA 7: cada momento do jogo tem a sua imagem; histórias e linguagem da Fase 3
+// =====================================================================
+
+// Foto real: imagens/<chave>.jpg (se não existir, aparece a cena ilustrada do jogo).
+export const IMAGENS_POR_MOMENTO = {
+  "Boas-vindas": "velas", "Regra 1: a voz": "voz", "Regra 2: os pontos": "pontos", "Regra 3: as cartas": "cartasleque",
+  "Regra 4: a liberdade": "liberdade", "O convite": "convite", "Abertura da Fase 1": "fase1",
+  "1. O Cardápio Secreto": "cardapio", "2. O Passatempo": "bola", "3. Lacunas da Nossa História": "molduras",
+  "4. Primeiros Encontros": "mesa2", "5. O Primeiro Beijo": "beijo", "6. O Figurino": "cabide", "BEBIDA MISTERIOSA": "taca",
+  "Interlúdio": "brinde", "7. A Primeira Vez": "noite", "8. O Mapa do Desejo": "mapa", "9. Por Baixo das Roupas": "renda",
+  "10. Noites Inesperadas": "clarao", "11. O Que Ainda Falta": "caminho", "12. A Porta Entreaberta": "portaentre",
+  "Encerramento da Fase 1": "degelo", "As Cartas: apresentação": "veludo", "As Cartas: Dourada": "ouro",
+  "As Cartas: Vermelha": "brasa", "As Cartas: Preta": "misterio", "As Cartas: seu direito": "seda",
+  "Intervalo da Fase 1": "ampulheta", "Abertura da Fase 2": "fase2",
+  "1. O Cenário do Desejo": "cenario", "2. A Roupa Certa": "espelho", "3. Fora da Rotina": "luz", "4. A Porta do Quarto": "portaquarto",
+  "5. O Olhar Dele": "olhar", "6. O Primeiro Movimento": "movimento", "7. Quando o Beijo Esquenta": "chama",
+  "8. Entre os Sentidos": "sentidos", "9. As Duas Portas": "duasportas", "Intervalo da Fase 2": "cortina"
+};
+RODADAS.forEach((r) => { const k = IMAGENS_POR_MOMENTO[r.nome]; if (k) r.img = k; });
+
+// Pergunta 12 e perguntas de perfil não têm resposta certa. As 11 primeiras sim.
+RODADAS.forEach((r) => { if (r.fase === 1 && r.tipo === "pergunta" && /^(\d+)\./.test(r.nome) && !r.nome.startsWith("12.")) r.temCerta = true; });
+
+const nova = (base, o) => {
+  const i = RODADAS.findIndex((r) => r.nome === base.nome && (!base.rota || r.rota === base.rota));
+  if (i < 0) throw new Error("Rodada não encontrada para inserir: " + base.nome);
+  RODADAS.splice(i + 1, 0, cena(o));
+};
+
+// Histórias e falas da Fase 3. Chave "rota::nome" quando o nome se repete nas duas rotas.
+const AJ = {
+  // ---------------- RAINHA ----------------
+  "Fase 3 · O Reino da Rainha": { narrativa: "O reino inteiro esperou por esta noite. O salão está vazio, as portas foram trancadas por dentro e o trono, com o seu nome, aguarda no fim do tapete. Hoje só uma pessoa tem o direito de pedir audiência." },
+  "Fase 3 · A Rainha não corre atrás": { narrativa: "Ele chegou sem coroa, sem título, sem nada além do desejo de servi-la. Uma Rainha não corre atrás de ninguém: ela é conquistada. E ele vai ter de provar, diante de você, que está à altura do seu trono." },
+  "Rainha 1 · A Conquista (apresentação)": { narrativa: "O Torneio da Conquista. Ao pé do trono, ele pediu o direito de cortejá-la, e a lei do reino é antiga: quem deseja a Rainha enfrenta quatro provas. Força, conhecimento, dedicação e coragem. Ele aceitou todas." },
+  "Rainha 1 · O papel dela": { narrativa: "Você não levanta um dedo: assiste, provoca, exige mais. O jogo conta quantas provas ele cumpriu, mas só a Rainha decide se ele foi conquistado. Ninguém ganha este trono de graça." },
+  "Rainha 1 · Tire o headset": { narrativa: "Tire o headset e sente-se onde possa olhá-lo de cima, como uma Rainha. Ele já está de pé diante de você, esperando a primeira ordem. A primeira prova começa agora." },
+  "Prova 1 · Força": { fala: "«Súdito, a Rainha quer ver do que você é capaz. Prova da Força: quinze flexões, e ela conta em voz alta. Quem quer o trono não pode fraquejar.»" },
+  "Rainha 1 · Resultado das provas": { narrativa: "Quatro provas, uma Rainha. O jogo fez a contagem. Mas o jogo não coroa ninguém: quem decide se ele conquistou o seu trono é você." },
+  "Rainha 1 · Palavra final": { fala: "«Majestade, o reino aguarda a sua sentença. Ele foi conquistado?»" },
+  "Rainha 1 · A Rainha entra": { narrativa: "Conquistado. O súdito agora serve, e o reino inteiro se curva. Uma Rainha de trono conquistado precisa ser vista. O salão do desfile está aberto, a música espera, e ele já ocupou a poltrona." },
+  "Rainha 2 · O Desfile (apresentação)": { narrativa: "O Salão do Desfile. Luz baixa, música no ponto, uma única poltrona virada para a porta. Ele pediu uma audiência privada e o reino atendeu: a Rainha vai se apresentar no traje que escolheu, e ele vai assistir sem poder tocar." },
+  "Rainha 2 · A postura": { narrativa: "Uma Rainha não anda: ela chega. Pare a dois passos dele e gire devagar. Quem admira é ele, e cada segundo de silêncio dele é uma homenagem a você. Ele não pode tocar, e você sabe o quanto isso custa a ele." },
+  "Rainha 2 · A entrada": { narrativa: "Tire o headset e espere do lado de fora da porta. Quando a música começar, entre devagar, queixo erguido, olhando só para ele. A poltrona está virada para você, e ele já está com os olhos famintos." },
+  "Desfile · Passo 2: a volta": { extra: "\nFRASES MAIS OUSADAS (se os dois gostarem):\n• «Eu quero tirar isso de você e não posso nem encostar.»\n• «Você está me deixando louco só de andar.»\n• «Essa Rainha é a minha perdição.»" },
+  "Desfile · Passo 4: o pedido": { fala: "«Majestade, este súdito não aguenta mais ficar longe. Posso me aproximar?»" },
+  "Rainha 2 · Transição para o Retrato": { narrativa: "Ele a viu inteira, e olhar não bastou. Uma beleza assim não pode ficar só na memória. A Rainha chamou o retratista da corte, e o único com permissão para entrar no ateliê é ele." },
+  "Rainha 3 · O Retrato (apresentação)": { narrativa: "O Ateliê Secreto. Ele foi nomeado retratista particular da Rainha: o único autorizado a registrar a sua beleza, a sua elegância e a sua sensualidade. O retrato é privado, só existe se você quiser, e quem manda é o modelo." },
+  "Rainha 3 · As regras do retrato": { narrativa: "O retrato é um segredo entre os dois. Nada vai para a nuvem, nada sai do celular dele, e só fica o que a Rainha aprovar. Uma palavra sua e qualquer foto desaparece na hora." },
+  "Retrato · Bloco 2: Sensualidade": { fala: "«Agora eu quero a mulher que existe por baixo da Rainha. Mais perto, mais devagar... me provoca.»", extra: "\nENTRE AS FOTOS, SUSSURRE:\n• «Assim... exatamente assim.»\n• «Você sabe o que isso faz comigo.»" },
+  "Retrato · Bloco 3: Ousadia (opcional)": { fala: "«Majestade, a senhora quer que o retratista veja o que mais ninguém vê? A decisão é toda sua.»" },
+  "Rainha 3 · Transição para o Banquete": { narrativa: "O retratista guardou a imagem, mas continua faminto, e a Rainha ainda não jantou. A mesa real já está posta. Esta noite ela não pede nada: é servida, sabor por sabor, até o último." },
+  "Rainha 4 · O Banquete (apresentação)": { narrativa: "O Banquete Real. Frutas, chocolate morno, gelo e uma bandeja que só a Rainha vai provar. Quem serve é ele, de olhos postos em você. Uma Rainha não escolhe o que vai comer: descobre." },
+  "Rainha 4 · A sua parte": { narrativa: "Você só precisa receber. Abra a boca, respire e diga o que acha que é. Cada sabor vai chegar um pouco mais perto do que o anterior. Se algo não agradar, diga «passa» e ele troca na hora." },
+  "Rainha 4 · A venda": { narrativa: "Tire o headset. Ele vai vendá-la com um tecido macio, porque o que vem agora se descobre com a boca, com a pele e com a respiração. A Rainha deixa de ver e passa a sentir." },
+  "Banquete · Etapa 2: a calda": { fala: "«Agora o banquete chega na pele da Rainha. E eu vou seguir cada gota com a boca.»" },
+  "Banquete · Etapa 3: boca a boca": { fala: "«Este sabor vem direto da minha boca. Abra, Majestade.»" },
+  "Banquete · Etapa 5: o último sabor": { fala: "«O último sabor do banquete sou eu. Venha me encontrar com essa boca, Majestade, e me diga o que sente.»", extra: "\nSUSSURRE DURANTE:\n• «Você é a coisa mais gostosa que eu já provei.»" },
+  "Banquete · Encerramento": { fala: "«A Rainha foi servida e saciada. Mas a noite guarda um último segredo, e ele é só seu.»" },
+  "rainha::Presente · Revelação": { narrativa: "Existe uma última coisa que só uma Rainha merece receber. Ele a guardou para este momento, no fundo da noite. Dentro da caixa de veludo há uma joia que não se usa no pescoço." },
+  "rainha::Presente · O que é": { narrativa: "Dentro da caixa, um kit para explorar o seu prazer anal. Sim, é isso: ele quer descobrir esse lado com você, devagar e com todo o cuidado. Uma Rainha não recebe ordens: ela decide se, quando e como." },
+  "rainha::Presente · Como usar": { narrativa: "Não é obrigação nem meta. Se escolherem usar: muito lubrificante, devagar, no seu ritmo, e ele obedece ao seu primeiro «para». Se doer, para. Sempre. Sem culpa e sem cobrança." },
+  "rainha::Presente · A última etapa": { rotulo: "A última tela", titulo: "Tire o headset", narrativa: "Esta é a última tela. Tire o headset: o aposento real é de verdade, e ele já está esperando. Você não precisa voltar aqui. Entregue-se: a Rainha só precisa receber." },
+  "Massagem · Etapa 3: o clima muda": { fala: "«O aposento está fechado, Majestade. Ninguém vai nos interromper. Posso continuar?»", extra: "\nAO PÉ DO OUVIDO:\n• «Eu quero cada pedaço seu.»\n• «Você me deixa louco só de te tocar.»" },
+  "Massagem · Etapa 4: de frente": { extra: "\nDIGA EM VOZ BAIXA: «Eu estou com muita vontade de você. Me diz o que você quer.»" },
+  "Massagem · Etapa 5: a intimidade": { fala: "«Agora a Rainha manda: diga como quer ser tocada, e eu faço exatamente isso.»" },
+  "Massagem · Cuidados finais e encerramento": { fala: "«A noite foi sua, Majestade. Conquistada, admirada, retratada, servida e tocada até derreter. O trono continua aqui, esperando por você, e eu também.»" },
+
+  // ---------------- SUBMISSA ----------------
+  "Fase 3 · O Território da Submissa": { narrativa: "Existe uma casa onde as regras mudam depois da meia-noite. A porta fechou atrás de você, e quem dá as ordens agora é a voz do jogo. Ele é só o instrumento: obedece ao jogo, e você obedece a ele, pelo tempo que quiser." },
+  "Fase 3 · Seu direito de parar": { narrativa: "Toda autoridade tem um limite, e o seu é sagrado. A palavra de segurança, o objeto solto ou duas batidas fortes encerram tudo na hora. «Passo» troca qualquer comando. Obedecer é escolha, e recusar nunca tem punição." },
+  "Submissa 1 · Comandos e Posições (apresentação)": { narrativa: "O Treinamento. Toda entrega começa pela obediência, e você acabou de entrar no território sem saber obedecer. Ele foi encarregado de ensinar, comando por comando: postura, movimento e, por último, a sua boca. Responda sempre: «Sim, senhor»." },
+  "Submissa 1 · Seu papel": { narrativa: "Seu papel é obedecer sem discutir: uma ordem, uma resposta, «Sim, senhor». Fique na posição até receber a próxima. Se algum comando não servir, diga «passo» e o jogo troca. Quem obedece bem é recompensada." },
+  "Submissa 1 · Tire o headset": { narrativa: "Tire o headset e fique de pé, de frente para ele. Mãos atrás das costas, olhos baixos. A voz que vai falar agora é a do jogo, e ela não costuma repetir uma ordem." },
+  "Comandos · Nível 1: Postura": { fala: "«Em pé. Mãos atrás das costas, olhos no chão. Você só fala quando eu mandar, e só diz: sim, senhor.»" },
+  "Comandos · Nível 2: Movimento": { fala: "«Boa menina. Agora você se move quando eu mandar, para onde eu mandar.»" },
+  "Comandos · Nível 3: A boca": { fala: "«A sua boca vai mostrar ao jogo o quanto você sabe obedecer.»" },
+  "Comandos · Encerramento": { fala: "«Você obedeceu bem. O jogo está satisfeito, mas ainda não terminou com você.»" },
+  "Submissa 1 · Transição": { narrativa: "O jogo gosta de quem obedece, e quem obedece bem pode ser levada mais fundo. A próxima ordem vem da sala ao lado, onde a obediência tem outro nome: disciplina." },
+  "Submissa 2 · Palmatória (apresentação)": { narrativa: "A Sala de Disciplina. Obedecer é fácil quando é gostoso. O jogo quer saber se você aguenta o que ele chama de disciplina: ele decide quantas, onde e com que força, sempre dentro do limite que você mesma combinou." },
+  "Submissa 2 · Seu papel": { narrativa: "Posição: de quatro, apoiada na cama, quadril erguido. Conte cada uma em voz alta e agradeça. Diga «mais» ou «devagar» para ajustar. Para parar tudo, a palavra de segurança ou o objeto solto, a qualquer momento." },
+  "Submissa 2 · Tire o headset": { narrativa: "Tire o headset e vá até a cama. Você sabe a posição. Ele espera em silêncio e não vai repetir a ordem. A cada palmada o jogo faz uma pergunta: você quer mais?" },
+  "Palmatória · Aquecimento": { fala: "«Antes da disciplina, o jogo quer sentir a sua pele esquentar.»" },
+  "Palmatória · Nível 1": { fala: "«Nível um. Conte cada uma em voz alta e agradeça, boa menina.»" },
+  "Palmatória · Nível 2": { fala: "«Nível dois. Você gosta disso, não gosta? Diga em voz alta o quanto.»" },
+  "Palmatória · Nível 3": { fala: "«Nível três. Agora peça: diga o que você quer que eu faça com você.»" },
+  "Palmatória · Nível 4 (opcional)": { fala: "«Nível quatro. A última série. Só a sua voz decide: mais ou chega.»" },
+  "Palmatória · Encerramento": { fala: "«A disciplina terminou. Você foi corajosa e foi minha. Agora quem cuida sou eu.»" },
+  "Submissa 2 · Transição": { narrativa: "Você contou, agradeceu e aguentou. O jogo está impressionado, mas ainda não terminou com você. Agora ele vai tirar a sua visão: tudo o que vier a seguir vai ser pele." },
+  "Submissa 3 · Corpo Misterioso (apresentação)": { narrativa: "O Quarto Escuro. Sem luz, sem referência: o jogo apaga o mundo para você sentir só pele. Cada toque tem dono e destino, e você precisa descobrir os dois. Quem acerta, escolhe. Quem erra, é escolhida." },
+  "Submissa 3 · Seu papel": { narrativa: "Em cada rodada responda duas coisas: com o que ele tocou você e em que parte do corpo. Acertou as duas, a próxima região é sua escolha. Errou, o jogo escolhe. Sem penetração. «Passo» troca a rodada." },
+  "Submissa 3 · A venda": { narrativa: "Tire o headset. Ele vai vendá-la com um tecido macio. A partir de agora não existe mais ver: existe sentir, respirar e adivinhar. Deite-se e deixe o escuro fazer o resto." },
+  "Corpo · Rodadas 1 a 3: aquecimento": { fala: "«Rodada um. Não vou dizer o que vem. Só sinta e responda.»" },
+  "Corpo · Rodadas 4 a 6: a pele": { fala: "«Agora o jogo vai chegar mais perto. Mais devagar, mais quente.»" },
+  "Corpo · Rodadas 7 e 8: o ápice": { fala: "«As duas últimas são as mais ousadas. Cor? Se for verde, o jogo vai até onde você deixar.»" },
+  "Corpo · Encerramento": { fala: "«O jogo descobriu tudo o que estava escondido. Mas ainda guarda uma última coisa, e ela é só sua.»" },
+  "submissa::Presente · Revelação": { narrativa: "Chegou a hora do que o jogo escondeu a noite inteira. A caixa é só sua: uma recompensa para quem obedeceu e um desafio para quem ainda quer mais." },
+  "submissa::Presente · O que é": { narrativa: "Dentro da caixa, um kit para o seu prazer anal. Não é uma ordem, é um convite. Aqui, até a obediência tem escolha: o jogo só entrega o que você aceitar, e só quando aceitar." },
+  "submissa::Presente · Como usar": { narrativa: "Sem pressa e sem meta. Se escolherem usar: muito lubrificante, devagar, no seu ritmo. Ele obedece ao seu «para» antes de qualquer ordem do jogo. Se doer, para. Sempre." },
+  "Presente · O Desafio (regras)": { narrativa: "As regras: você fica em silêncio enquanto ele conta de trás para a frente. Aguentou até zero, vence o nível. Fez um som, a contagem recomeça, sem castigo. São cinco níveis, e você escolhe onde parar." },
+  "Presente · A última tela": { rotulo: "A última tela", narrativa: "Fim das telas. Tire o headset. A partir de agora o jogo não fala por escrito: fala no seu ouvido, pela voz dele. Venda nos olhos, objeto na mão, respiração controlada. Boa sorte. Você vai precisar." },
+  "Autocontrole · Nível 1": { fala: "«Nível um. Dez segundos. Nem um som.»" },
+  "Autocontrole · Nível 2": { fala: "«Nível dois. Quinze segundos. O jogo chegou mais perto. Aguente.»" },
+  "Autocontrole · Nível 3": { fala: "«Nível três. Vinte segundos. Eu sei o que o seu corpo quer fazer agora. Não deixe sair um som.»" },
+  "Autocontrole · Nível 4": { fala: "«Nível quatro. Trinta segundos. O jogo trouxe ajuda. Tente me enganar.»" },
+  "Autocontrole · Nível 5 (opcional)": { fala: "«Nível cinco. O último. Quarenta segundos. Só continuo se você disser verde.»" },
+  "Autocontrole · Encerramento e cuidados finais": { fala: "«O desafio terminou. Você obedeceu, aguentou e se entregou. Em qualquer nível em que tenha parado, você venceu. Obrigado por confiar em mim.»" }
+};
+const usados = new Set();
+RODADAS.forEach((r) => {
+  const ch = r.rota ? r.rota + "::" + r.nome : null;
+  const k = ch && AJ[ch] ? ch : AJ[r.nome] ? r.nome : null;
+  if (!k) return;
+  usados.add(k);
+  const a = AJ[k];
+  ["rotulo", "titulo", "narrativa"].forEach((f) => { if (a[f]) r[f] = a[f]; });
+  if (a.fala) r.secreto.fala = a.fala;
+  if (a.ela) r.secreto.ela = a.ela;
+  if (a.extra) r.secreto.instrucao += a.extra;
+});
+Object.keys(AJ).forEach((k) => { if (!usados.has(k)) throw new Error("Ajuste sem rodada correspondente: " + k); });
+
+// Cenas novas: histórias que faltavam e encerramentos
+nova({ nome: "Presente · Como usar", rota: "rainha" }, {
+  fase: 3, rota: "rainha", nome: "Presente · A massagem (história)",
+  rotulo: "Dinâmica 5 de 5", titulo: "A Massagem da Rainha", img: "massagem",
+  narrativa: "Depois de uma noite inteira de conquistas, a Rainha merece o aposento mais quente do reino. Velas acesas, óleo morno, e ele nomeado para servi-la com as mãos. Ele não vai pedir nada: só vai dar, até você derreter.",
+  instrucao: "Aparece sozinha na tela dela. Dê um tempo para ela ler e toque em AVANÇAR: a próxima é a última tela dela.",
+  tempo: "30 s"
+});
+nova({ nome: "Presente · Como usar", rota: "submissa" }, {
+  fase: 3, rota: "submissa", nome: "Presente · O Desafio (história)",
+  rotulo: "Dinâmica 4 de 4", titulo: "O Desafio do Autocontrole", img: "autocontrole",
+  narrativa: "O jogo guardou a prova mais difícil para o fim: quem obedeceu a noite inteira merece ser testada onde é mais difícil, dentro do próprio corpo. Ele vai estimular, e você vai segurar o silêncio.",
+  instrucao: "Aparece sozinha na tela dela. Dê um tempo para ela ler e toque em AVANÇAR.",
+  tempo: "30 s"
+});
+nova({ nome: "Massagem · Cuidados finais e encerramento", rota: "rainha" }, {
+  fase: 3, rota: "rainha", nome: "Rainha · O reino amanhece",
+  rotulo: "Fim da jornada", titulo: "O reino amanhece", img: "amanhecerr",
+  narrativa: "A noite termina, o trono continua seu. Você foi conquistada, admirada, retratada, servida e tocada até derreter. O reino aprendeu o que você sempre soube: aqui, quem manda é você. E quem te adora está do seu lado.",
+  objetivo: "Fechar a Fase 3 com carinho. Tela opcional.",
+  instrucao: "Opcional. Se ela quiser, recoloque o headset para ela ler; senão, leia o texto em voz alta, abraçados. Depois toque em ENCERRAR JOGO no painel.",
+  tempo: "1 min"
+});
+nova({ nome: "Autocontrole · Encerramento e cuidados finais", rota: "submissa" }, {
+  fase: 3, rota: "submissa", nome: "Submissa · A porta se abre",
+  rotulo: "Fim da jornada", titulo: "A porta se abre", img: "amanhecers",
+  narrativa: "A casa abre as portas e a noite acaba. Você obedeceu, aguentou e se entregou, e tudo isso foi escolha sua. O jogo se cala. Quem mandou a noite inteira foi você, cada vez que disse sim. Obrigado por confiar.",
+  objetivo: "Fechar a Fase 3 com carinho. Tela opcional.",
+  instrucao: "Opcional. Se ela quiser, recoloque o headset para ela ler; senão, leia o texto em voz alta, abraçados. Depois toque em ENCERRAR JOGO no painel.",
+  tempo: "1 min"
+});
+
 // ---------- Veredito da Fase 2 ----------
 export const VEREDITO = {
   rotulo: "O Veredito do Desejo", titulo: "Seu presente surpresa",
