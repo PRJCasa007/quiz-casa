@@ -685,7 +685,7 @@ const TEMA = {
   fase1: ["gelo", "N", 0], cardapio: ["cardapio", "N", 0], bola: ["bola", "N", 0], molduras: ["molduras", "N", 0], mesa2: ["mesa2", "N", 0],
   beijo: ["beijo", "N", 0], cabide: ["cabide", "N", 0], brinde: ["brinde", "N", 0], noite: ["noite", "N", 0], mapa: ["mapa", "N", 1],
   renda: ["renda", "N", 1], clarao: ["clarao", "N", 1], caminho: ["caminho", "N", 1], portaentre: ["portaentre", "N", 1], degelo: ["degelo", "N", 0],
-  ampulheta: ["ampulheta", "N", 0],
+  ampulheta: ["ampulheta", "N", 0], cartas: ["veludo", "N", 0], transbebida: ["holofote", "N", 1],
   // Fase 2
   fase2: ["escalada", "N", 0], cenario: ["cenario", "N", 0], espelho: ["espelho", "N", 0], portaquarto: ["portaquarto", "N", 0], olhar: ["olhar", "N", 1],
   movimento: ["movimento", "N", 1], chama: ["chama", "N", 1], sentidos: ["sentidos", "N", 1], duasportas: ["duasportas", "N", 1], analise: ["analise", "N", 0],
@@ -711,12 +711,14 @@ function cenaSvg(tema, pal) {
   const f = GERADOR[tema] || GERADOR.velas;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice"><defs><filter id="bb" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="22"/></filter></defs><rect width="800" height="400" fill="${(PAL[pal] || PAL.N).bg}"/>${f(PAL[pal] || PAL.N)}</svg>`;
 }
+// Cenas que aceitam GIF (imagens/<chave>.gif) ou vídeo curto em loop (imagens/<chave>.mp4). Sem arquivo, nada muda.
+const MIDIA = new Set(["abertura", "transbebida", "presente", "degelo", "cartas"]);
 const cacheImg = {};
 function fundoCss(chave) {
   const k = /^[a-z0-9]{1,20}$/.test(String(chave || "")) ? chave : "velas";
   if (!cacheImg[k]) {
     const [tema, pal] = resolveTema(k);
-    cacheImg[k] = `url("imagens/${k}.jpg"), url("data:image/svg+xml;utf8,${encodeURIComponent(cenaSvg(tema, pal))}")`;
+    cacheImg[k] = `${MIDIA.has(k) ? `url("imagens/${k}.gif"), ` : ""}url("imagens/${k}.jpg"), url("data:image/svg+xml;utf8,${encodeURIComponent(cenaSvg(tema, pal))}")`;
   }
   return cacheImg[k];
 }
@@ -791,6 +793,15 @@ function montarPergunta(v) {
       const f = document.createElement("div");
       f.className = "fundo";
       f.style.backgroundImage = fundoCss(chave);
+      if (MIDIA.has(chave)) {
+        const vd = document.createElement("video");
+        vd.src = `imagens/${chave}.mp4`;
+        vd.muted = true; vd.loop = true; vd.autoplay = true; vd.playsInline = true; vd.setAttribute("playsinline", "");
+        vd.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover";
+        vd.addEventListener("error", () => vd.remove());
+        f.appendChild(vd);
+        vd.play().catch(() => {});
+      }
       olho.insertBefore(f, olho.firstChild);
     }
   });
