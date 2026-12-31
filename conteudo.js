@@ -1185,7 +1185,7 @@ export const IMAGENS_POR_MOMENTO = {
   "4. Primeiros Encontros": "mesa2", "5. O Primeiro Beijo": "beijo", "6. O Figurino": "cabide", "BEBIDA MISTERIOSA": "taca",
   "Interlúdio": "brinde", "7. A Primeira Vez": "noite", "8. O Mapa do Desejo": "mapa", "9. Por Baixo das Roupas": "renda",
   "10. Noites Inesperadas": "clarao", "11. O Que Ainda Falta": "caminho", "12. A Porta Entreaberta": "portaentre",
-  "Encerramento da Fase 1": "degelo", "As Cartas: apresentação": "veludo", "As Cartas: Dourada": "ouro",
+  "Encerramento da Fase 1": "degelo", "As Cartas: apresentação": "cartas", "As Cartas: Dourada": "ouro",
   "As Cartas: Vermelha": "brasa", "As Cartas: Preta": "misterio", "As Cartas: seu direito": "seda",
   "Intervalo da Fase 1": "ampulheta", "Abertura da Fase 2": "fase2",
   "1. O Cenário do Desejo": "cenario", "2. A Roupa Certa": "espelho", "3. Fora da Rotina": "luz", "4. A Porta do Quarto": "portaquarto",
@@ -1197,6 +1197,11 @@ RODADAS.forEach((r) => { const k = IMAGENS_POR_MOMENTO[r.nome]; if (k) r.img = k
 // Pergunta 12 e perguntas de perfil não têm resposta certa. As 11 primeiras sim.
 RODADAS.forEach((r) => { if (r.fase === 1 && r.tipo === "pergunta" && /^(\d+)\./.test(r.nome) && !r.nome.startsWith("12.")) r.temCerta = true; });
 
+const novaAntes = (nome, o) => {
+  const i = RODADAS.findIndex((r) => r.nome === nome);
+  if (i < 0) throw new Error("Rodada não encontrada: " + nome);
+  RODADAS.splice(i, 0, cena(o));
+};
 const nova = (base, o) => {
   const i = RODADAS.findIndex((r) => r.nome === base.nome && (!base.rota || r.rota === base.rota));
   if (i < 0) throw new Error("Rodada não encontrada para inserir: " + base.nome);
@@ -1482,3 +1487,10 @@ export const CARTAS = {
     { titulo: "Surpresa (exemplo)", texto: "Tenho um presente para você" }
   ]
 };
+
+novaAntes("BEBIDA MISTERIOSA", {
+  fase: 1, nome: "Transição para a Bebida", rotulo: "Uma pausa", titulo: "O jogo vai servir algo",
+  narrativa: "Respire. Antes da próxima pergunta, o jogo preparou uma surpresa para os dois.", img: "transbebida",
+  instrucao: "Aparece sozinha. Deixe rolar a animação (se tiver GIF) e toque em AVANÇAR: vem a Bebida Misteriosa. Deixe a bebida pronta antes.",
+  tempo: "30 s"
+});
